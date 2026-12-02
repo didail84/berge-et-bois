@@ -17,12 +17,16 @@ const HOST = CFG.host || 'local';
 const APP_DIR = path.join(__dirname, 'app');
 const START_URL = `${SCHEME}://${HOST}/index.html`;
 
+/* Banc d'essai (npm test) : fenêtre cachée, données dans un dossier temporaire vide */
+const BANC = process.argv.includes('--banc-essai');
+if (BANC) app.setPath('userData', path.join(require('node:os').tmpdir(), `${PKG.name}-banc-essai-${process.pid}`));
+
 protocol.registerSchemesAsPrivileged([{
   scheme: SCHEME,
   privileges: {standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true, codeCache: true}
 }]);
 
-if (!app.requestSingleInstanceLock()) app.quit();
+if (!BANC && !app.requestSingleInstanceLock()) app.quit();
 
 let win = null;
 
@@ -202,8 +206,9 @@ function createWindow() {
     webPreferences: {preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, additionalArguments: args, spellcheck: true}
   });
   guardWindow(win);
-  win.once('ready-to-show', () => win.show());
+  if (!BANC) win.once('ready-to-show', () => win.show());
   win.on('page-title-updated', (e) => e.preventDefault());
+  if (BANC) require('./tests/banc-essai.js')(win, PKG);
   win.loadURL(START_URL);
 }
 
@@ -218,7 +223,7 @@ app.whenReady().then(() => {
   setupPermissions();
   setupIpc();
   createWindow();
-  setTimeout(checkUpdate, 8000);
+  if (!BANC) setTimeout(checkUpdate, 8000);
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); else if (win) win.show(); });
 });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });

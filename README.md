@@ -57,3 +57,13 @@ Electron est figé en version 43 : la dernière qui fonctionne encore sur macOS 
 ## Licence
 
 Code sous licence MIT — voir [LICENSE](LICENSE). Bibliothèques et services tiers : voir [NOTICE.md](NOTICE.md).
+
+## Contrôle qualité
+
+Le logiciel embarque le module **Contrôle qualité** du socle commun (`app/qualite/`).
+
+- **Dans l'appli** : bouton 🛡 en bas à gauche (ou **Ctrl+Maj+Q**). Onglets : banc d'essai, garde-fous (alertes pendant l'utilisation), sources des données avec date de vérification, historique des versions, **Signaler une erreur** (rapport copié pour Claude + signalement GitHub pré-rempli).
+- **Banc d'essai complet** : `npm test`. L'appli s'ouvre en caché avec un dossier de données temporaire (tes données ne sont jamais touchées), lance tous les cas de référence et écrit `controle-qualite.json`.
+- **Sur GitHub** : le banc tourne à chaque envoi (onglet *Actions*). Pour une version, les installateurs ne sont fabriqués que si **tous** les cas sont justes ; le rapport `controle-qualite.json` est joint à la version (Relais ne distribue une version que si `"ok": true`).
+- **Ajouter un cas réel** : `app/qualite/cas-reels.js` (chantier réalisé ou fait vérifié à la main).
+- **Après un changement voulu des résultats** : vérifier les nouveaux chiffres, puis `npm run figer` pour en faire la nouvelle référence.

@@ -1,0 +1,29 @@
+# Contrôle qualité : le banc d'essai tourne à chaque modification envoyée sur GitHub.
+# Résultat visible dans l'onglet « Actions » (coche verte = tous les cas sont justes).
+name: Contrôle qualité
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  banc-essai:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Banc d'essai
+        run: xvfb-run -a npm test
+      - name: Rapport
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: controle-qualite
+          path: controle-qualite.json
+          if-no-files-found: warn

@@ -16,7 +16,25 @@ permissions:
   contents: write
 
 jobs:
+  banc-essai:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Banc d'essai (bloque la version si un cas est faux)
+        run: xvfb-run -a npm test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: controle-qualite
+          path: controle-qualite.json
+
   build:
+    needs: banc-essai
     strategy:
       fail-fast: false
       matrix:
