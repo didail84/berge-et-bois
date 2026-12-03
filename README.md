@@ -6,6 +6,7 @@ Logiciel gratuit et open source pour **concevoir et chiffrer les ouvrages bois e
 - **Plans** simplifiés (vue de dessus, coupes, 3D), export PDF à l'échelle et DXF (AutoCAD).
 - **Débit, plan de coupe, devis** et export Excel.
 - **Chantier** : fiche, planning, suivi sur tablette avec photos, stock.
+- **Photos WhatsApp** : import des exports des groupes WhatsApp de chantier dans une photothèque partagée avec les autres logiciels Chantier.
 - **Tes projets restent sur ton ordinateur** : pas de compte, pas d'abonnement.
 
 > ⚠️ Pré-dimensionnements **indicatifs** : ils ne remplacent pas une note de calcul de bureau d'études.
@@ -67,3 +68,22 @@ Le logiciel embarque le module **Contrôle qualité** du socle commun (`app/qual
 - **Sur GitHub** : le banc tourne à chaque envoi (onglet *Actions*). Pour une version, les installateurs ne sont fabriqués que si **tous** les cas sont justes ; le rapport `controle-qualite.json` est joint à la version (Relais ne distribue une version que si `"ok": true`).
 - **Ajouter un cas réel** : `app/qualite/cas-reels.js` (chantier réalisé ou fait vérifié à la main).
 - **Après un changement voulu des résultats** : vérifier les nouveaux chiffres, puis `npm run figer` pour en faire la nouvelle référence.
+
+## Photos WhatsApp (photothèque chantier partagée)
+
+Onglet **Photos › Photos WhatsApp**. Module commun du socle (`app/photos-chantier/`), le même dans tous les logiciels Chantier.
+
+1. **Sur le chantier** : un groupe WhatsApp par chantier (« Chantier – Nom du chantier »). Toi et l'équipe y postez les photos, avec une légende si possible.
+2. **Exporter le groupe** : iPhone → nom du groupe › *Exporter la discussion* › *Joindre les médias*. Android → ⋮ › *Plus* › *Exporter la discussion* › *Inclure les médias*.
+3. **Importer** : glisse le `.zip` sur l'onglet, ou dépose-le dans le dossier `Exports WhatsApp` de la photothèque (surveillé toutes les 30 s, puis rangé dans `Traités`).
+
+- Le **nom du groupe** donne le chantier (à choisir une seule fois s'il n'est pas reconnu), la **discussion** donne l'auteur, la date et la légende.
+- **Pas de doublons** (empreinte SHA-256) : réexporter le groupe chaque semaine n'ajoute que les nouvelles photos.
+- Rangement : `Photothèque chantier/<Chantier>/<AAAA-MM-JJ>/…`, vidéos dans `Vidéos`, PDF dans `Documents`, notes vocales dans `Notes vocales`. L'index commun est `phototheque.json`.
+- **Étapes** : Avant travaux, Terrassement, Pose, Finition, Réception (devinée d'après la légende, modifiable).
+- **Rappel** si un groupe actif n'a pas été exporté depuis 7 jours. **Rapport photo PDF** par chantier, étape et période.
+- Dossier par défaut : `Documents/Photothèque chantier`, modifiable (*Import WhatsApp › Changer de dossier partagé*) ; le choix est enregistré dans `~/.photos-chantier.json` et vaut pour tous les logiciels installés.
+- Les photos WhatsApp sont aussi ajoutées à l'onglet **Photothèque** de Berge & Bois.
+- Tests : `npm run test:photos` (et les cas « Photos chantier » du banc d'essai).
+
+WhatsApp retire la position GPS et la date d'origine des photos : la date retenue est celle du message.

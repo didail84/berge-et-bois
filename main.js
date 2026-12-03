@@ -125,6 +125,85 @@ function setupIpc() {
   ipcMain.handle('desk:pageEval', async (ev, url, code) => pageEval(url, code));
 }
 
+
+/* ---------- Photos chantier (socle) : photothèque partagée entre les logiciels Chantier ----------
+   Un seul dossier pour tous les logiciels (par défaut Documents/Photothèque chantier).
+   Le choix est gardé dans ~/.photos-chantier.json, lu par chaque logiciel de la suite. */
+const os = require('node:os');
+const PC_REGLAGE = path.join(os.homedir(), '.photos-chantier.json');
+const PC_EXPORTS = 'Exports WhatsApp';
+let pcDossier = '';
+async function pcRacine() {
+  if (pcDossier) return pcDossier;
+  if (BANC) { pcDossier = path.join(app.getPath('userData'), 'Photothèque chantier'); }
+  else {
+    try { const r = JSON.parse(await fs.readFile(PC_REGLAGE, 'utf8')); if (r && typeof r.dossier === 'string' && r.dossier) pcDossier = r.dossier; } catch (e) { /* pas encore de réglage */ }
+    if (!pcDossier) pcDossier = path.join(app.getPath('documents'), 'Photothèque chantier');
+  }
+  await fs.mkdir(path.join(pcDossier, PC_EXPORTS), {recursive: true}).catch(() => {});
+  return pcDossier;
+}
+function pcChemin(racine, rel) {
+  if (typeof rel !== 'string' || !rel || rel.includes('\0')) throw new Error('Chemin non autorisé');
+  const p = path.normalize(path.join(racine, rel));
+  if (p !== racine && !p.startsWith(racine + path.sep)) throw new Error('Chemin non autorisé');
+  return p;
+}
+async function pcEcrireSur(fichier, data) {
+  await fs.mkdir(path.dirname(fichier), {recursive: true});
+  const tmp = fichier + '.tmp-' + process.pid;
+  await fs.writeFile(tmp, data);
+  await fs.rename(tmp, fichier);
+}
+function setupPhotosChantier() {
+  ipcMain.handle('pc:etat', async () => ({pret: true, dossier: await pcRacine()}));
+  ipcMain.handle('pc:choisirDossier', async () => {
+    const r = await dialog.showOpenDialog(win, {title: 'Dossier de la photothèque chantier (le même pour tous tes logiciels)', defaultPath: await pcRacine(), properties: ['openDirectory', 'createDirectory']});
+    if (r.canceled || !r.filePaths[0]) return '';
+    pcDossier = r.filePaths[0];
+    if (!BANC) await fs.writeFile(PC_REGLAGE, JSON.stringify({dossier: pcDossier}, null, 1), 'utf8').catch(() => {});
+    await fs.mkdir(path.join(pcDossier, PC_EXPORTS), {recursive: true}).catch(() => {});
+    return pcDossier;
+  });
+  ipcMain.handle('pc:lireIndex', async () => {
+    try { return await fs.readFile(path.join(await pcRacine(), 'phototheque.json'), 'utf8'); } catch (e) { if (e.code === 'ENOENT') return ''; throw e; }
+  });
+  ipcMain.handle('pc:ecrireIndex', async (ev, txt) => { await pcEcrireSur(path.join(await pcRacine(), 'phototheque.json'), String(txt)); return true; });
+  ipcMain.handle('pc:ecrire', async (ev, rel, data) => { await pcEcrireSur(pcChemin(await pcRacine(), rel), Buffer.from(data)); return true; });
+  ipcMain.handle('pc:lire', async (ev, rel) => {
+    try { return new Uint8Array(await fs.readFile(pcChemin(await pcRacine(), rel))); } catch (e) { if (e.code === 'ENOENT') return null; throw e; }
+  });
+  ipcMain.handle('pc:supprimer', async (ev, rel) => { await fs.rm(pcChemin(await pcRacine(), rel), {force: true}); return true; });
+  ipcMain.handle('pc:listerExports', async () => {
+    const d = path.join(await pcRacine(), PC_EXPORTS);
+    const noms = await fs.readdir(d).catch(() => []);
+    const res = [];
+    for (const nom of noms) {
+      if (!/\.zip$/i.test(nom)) continue;
+      const st = await fs.stat(path.join(d, nom)).catch(() => null);
+      /* fichier encore en cours de copie : on attend qu'il ne bouge plus depuis 10 s */
+      if (st && st.isFile() && Date.now() - st.mtimeMs > 10000) res.push({nom, taille: st.size});
+    }
+    return res;
+  });
+  ipcMain.handle('pc:lireExport', async (ev, nom) => new Uint8Array(await fs.readFile(pcChemin(path.join(await pcRacine(), PC_EXPORTS), path.basename(String(nom))))));
+  ipcMain.handle('pc:rangerExport', async (ev, nom) => {
+    const d = path.join(await pcRacine(), PC_EXPORTS), base = path.basename(String(nom));
+    const dest = path.join(d, 'Traités');
+    await fs.mkdir(dest, {recursive: true});
+    let cible = path.join(dest, base);
+    if (await fs.access(cible).then(() => true, () => false)) cible = path.join(dest, base.replace(/\.zip$/i, '') + ' ' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.zip');
+    await fs.rename(path.join(d, base), cible);
+    return true;
+  });
+  ipcMain.handle('pc:ouvrir', async (ev, rel) => {
+    const p = pcChemin(await pcRacine(), rel || PC_EXPORTS);
+    const st = await fs.stat(p).catch(() => null);
+    if (st && st.isFile()) shell.showItemInFolder(p); else { await fs.mkdir(p, {recursive: true}).catch(() => {}); shell.openPath(p); }
+    return true;
+  });
+}
+
 /* ---------- Échange avec la page Claude (fenêtre cachée, connexion gardée) ---------- */
 const isClaudeUrl = (u) => typeof u === 'string' && /^https:\/\/claude\.ai\//.test(u);
 let claudeWin = null;
@@ -222,6 +301,7 @@ app.whenReady().then(() => {
   serveApp();
   setupPermissions();
   setupIpc();
+  setupPhotosChantier();
   createWindow();
   if (!BANC) setTimeout(checkUpdate, 8000);
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); else if (win) win.show(); });

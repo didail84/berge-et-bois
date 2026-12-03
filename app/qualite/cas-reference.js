@@ -20,7 +20,7 @@
 
   Q.config({
     logiciel: 'Berge & Bois',
-    version: '1.1.0',
+    version: '1.2.0',
     depot: 'didail84/berge-et-bois',
     couleur: '#1F7A52',
     sources: [
