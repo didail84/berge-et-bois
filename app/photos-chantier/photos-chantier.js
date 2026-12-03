@@ -568,6 +568,71 @@
       supprimer: function (rel) { return api.supprimer(rel); }
     };
   }
+  /* Page Claude installée comme appli (capacité « desktop », accès complet) :
+     même dossier partagé que les applis de bureau, via desktop.fs */
+  function apiBureauClaude(desktop) {
+    var fsx = desktop.fs, racineDos = '';
+    var EXP = 'Exports WhatsApp';
+    function sep() { return racineDos.indexOf('\\') >= 0 && racineDos.indexOf('/') < 0 ? '\\' : '/'; }
+    function joindre(rel) {
+      var r = String(rel || '');
+      if (!r || /(^|[\\/])\.\.([\\/]|$)/.test(r) || /^[\\/]|^[a-z]:/i.test(r)) throw new Error('Chemin non autorisé');
+      return racineDos + sep() + r.split('/').join(sep());
+    }
+    function dossierDe(p) { var i = Math.max(p.lastIndexOf('/'), p.lastIndexOf('\\')); return i > 0 ? p.slice(0, i) : p; }
+    function ecrireSur(p, data) {
+      var tmp = p + '.tmp-' + Date.now().toString(36);
+      return fsx.mkdir(dossierDe(p), {recursive: true}).catch(function () {}).then(function () { return fsx.writeFile(tmp, data); }).then(function () { return fsx.rename(tmp, p); });
+    }
+    function racine() {
+      if (racineDos) return Promise.resolve(racineDos);
+      return fsx.readFile('~/.photos-chantier.json', 'utf8').then(function (t) { var r = JSON.parse(t); return r && r.dossier ? r.dossier : ''; }).catch(function () { return ''; })
+        .then(function (d) { racineDos = d || '~/Documents/Photothèque chantier'; return fsx.mkdir(joindreBrut(EXP), {recursive: true}).catch(function () {}); })
+        .then(function () { return racineDos; });
+    }
+    function joindreBrut(rel) { return racineDos + sep() + rel; }
+    var nonTrouve = function (e) { if (String(e && e.message).indexOf('ENOENT') === 0) return null; throw e; };
+    return {
+      bureauClaude: true,
+      etat: function () { return racine().then(function (d) { return {pret: true, dossier: d}; }); },
+      choisirDossier: function () {
+        return demanderTexte('Dossier de la photothèque chantier', 'Chemin complet du dossier partagé (le même dans tous tes logiciels). Exemple : ~/Documents/Photothèque chantier', racineDos).then(function (d) {
+          d = propre(d || ''); if (!d) return '';
+          racineDos = d.replace(/[\\/]+$/, '');
+          return fsx.mkdir(joindreBrut(EXP), {recursive: true}).then(function () {
+            return fsx.writeFile('~/.photos-chantier.json', JSON.stringify({dossier: racineDos}, null, 1), 'utf8');
+          }).then(function () { return racineDos; });
+        });
+      },
+      lireIndex: function () { return racine().then(function () { return fsx.readFile(joindre('phototheque.json'), 'utf8'); }).catch(function (e) { if (String(e && e.message).indexOf('ENOENT') === 0) return ''; throw e; }); },
+      ecrireIndex: function (t) { return racine().then(function () { return ecrireSur(joindre('phototheque.json'), String(t)); }); },
+      ecrire: function (rel, u8) { return racine().then(function () { return ecrireSur(joindre(rel), octets(u8)); }); },
+      lire: function (rel) { return racine().then(function () { return fsx.readFile(joindre(rel)); }).then(octets, nonTrouve); },
+      supprimer: function (rel) { return racine().then(function () { return fsx.rm(joindre(rel), {force: true}); }); },
+      listerExports: function () {
+        return racine().then(function () { return fsx.readdir(joindre(EXP)); }).then(function (l) {
+          return Promise.all(l.filter(function (e) { return e.isFile && /\.zip$/i.test(e.name); }).map(function (e) {
+            return fsx.stat(joindre(EXP + '/' + e.name)).then(function (st) { return Date.now() - st.mtimeMs > 10000 ? {nom: e.name, taille: st.size} : null; }, function () { return null; });
+          }));
+        }).then(function (l) { return l.filter(Boolean); }, function () { return []; });
+      },
+      lireExport: function (nom) { return racine().then(function () { return fsx.readFile(joindre(EXP + '/' + String(nom).split(/[\\/]/).pop())); }).then(octets); },
+      rangerExport: function (nom) {
+        var base = String(nom).split(/[\\/]/).pop();
+        return racine().then(function () { return fsx.mkdir(joindre(EXP + '/Traités'), {recursive: true}); }).then(function () {
+          var cible = joindre(EXP + '/Traités/' + base);
+          return fsx.exists(cible).then(function (x) { if (x) cible = joindre(EXP + '/Traités/' + base.replace(/\.zip$/i, '') + ' ' + maintenantIso().replace(/[:T]/g, '-') + '.zip'); return fsx.rename(joindre(EXP + '/' + base), cible); });
+        });
+      },
+      ouvrir: function (rel) {
+        return racine().then(function () {
+          var p = joindre(rel || EXP);
+          return fsx.stat(p).then(function (st) { return st.isFile ? desktop.shell.showItemInFolder(p) : desktop.shell.openPath(p); }, function () { return fsx.mkdir(p, {recursive: true}).then(function () { return desktop.shell.openPath(p); }); });
+        });
+      }
+    };
+  }
+
   /* Stockage en mémoire (tests sous Node) */
   function StockMemoire() {
     var f = {}, idx = '';
@@ -855,6 +920,64 @@
 
   var E = {ph: null, ouvert: false, onglet: 'photos', chantierId: '', filtre: {etape: '', auteur: '', type: '', du: '', au: '', q: ''}, sel: {}, bouton: null, voile: null, conteneur: null, urls: {}, minis: {}, refus: {}};
 
+  /* Capacités des pages Claude (absentes ailleurs) */
+  function capacite(nom) {
+    try { if (racine.claude && typeof racine.claude.use === 'function') return Promise.resolve(racine.claude.use(nom)).catch(function () { return null; }); } catch (e) { /* rien */ }
+    return Promise.resolve(null);
+  }
+  /* Téléchargement : appli de bureau (lien), page Claude (capacité downloads), sinon lien */
+  function telecharger(nom, donnees) {
+    var blob = donnees instanceof Blob ? donnees : new Blob([octets(donnees)], {type: mimeDe(nom)});
+    var parLien = function () {
+      var u = URL.createObjectURL(blob), a = el('a', {href: u, download: nom});
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
+      return true;
+    };
+    if (racine.photosDisque) return Promise.resolve(parLien());
+    return capacite('downloads').then(function (d) {
+      if (!d || !d.save) return parLien();
+      return d.save({filename: nom, data: blob}).then(function () { return true; }, function (e) {
+        if (e && e.code === 'declined') return false;
+        if (e && e.code === 'rejected_extension') { message('Ce type de fichier ne peut pas être téléchargé depuis une page Claude.', 'ko'); return false; }
+        message('Téléchargement impossible ici (' + (e && (e.code || e.message)) + ').', 'ko'); return false;
+      });
+    });
+  }
+  /* jsPDF : présent dans les applis de bureau ; chargé depuis cdnjs dans les pages */
+  function chargerJsPdf() {
+    if (racine.jspdf && racine.jspdf.jsPDF) return Promise.resolve(racine.jspdf.jsPDF);
+    return new Promise(function (res) {
+      var sc = el('script', {src: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'});
+      sc.onload = function () { res(racine.jspdf && racine.jspdf.jsPDF || null); };
+      sc.onerror = function () { res(null); };
+      document.head.appendChild(sc);
+      setTimeout(function () { res(racine.jspdf && racine.jspdf.jsPDF || null); }, 15000);
+    });
+  }
+  /* Dialogues dans la page (confirm et prompt sont bloqués dans les pages Claude) */
+  function demanderTexte(titre, explication, defaut) {
+    return new Promise(function (res) {
+      var d = el('div', {class: 'pcx-dlg', role: 'dialog', 'aria-modal': 'true'});
+      d.innerHTML = '<div><h3>' + esc(titre) + '</h3>' + (explication ? '<p class="pcx-info">' + esc(explication) + '</p>' : '') +
+        '<input data-x="v" value="' + esc(defaut || '') + '"><div class="pcx-barre" style="justify-content:flex-end"><button class="pcx-b" data-x="n">Annuler</button><button class="pcx-b pcx-p" data-x="o">Valider</button></div></div>';
+      document.body.appendChild(d);
+      var i = d.querySelector('input'); i.focus(); i.select();
+      function fin(v) { d.remove(); res(v); }
+      d.querySelector('[data-x=n]').onclick = function () { fin(null); };
+      d.querySelector('[data-x=o]').onclick = function () { fin(i.value); };
+      i.onkeydown = function (ev) { if (ev.key === 'Enter') fin(i.value); if (ev.key === 'Escape') fin(null); };
+    });
+  }
+  function confirmerDlg(texte, bouton) {
+    return new Promise(function (res) {
+      var d = el('div', {class: 'pcx-dlg', role: 'dialog', 'aria-modal': 'true'});
+      d.innerHTML = '<div><h3>' + esc(texte) + '</h3><div class="pcx-barre" style="justify-content:flex-end"><button class="pcx-b" data-x="n">Annuler</button><button class="pcx-b pcx-p" data-x="o">' + esc(bouton || 'Confirmer') + '</button></div></div>';
+      document.body.appendChild(d);
+      d.querySelector('[data-x=n]').onclick = function () { d.remove(); res(false); };
+      d.querySelector('[data-x=o]').onclick = function () { d.remove(); res(true); };
+    });
+  }
+
   function stockChoisi() {
     if (aDom && racine.photosDisque && typeof racine.photosDisque.etat === 'function') return StockDisque(racine.photosDisque);
     return StockNavigateur();
@@ -899,14 +1022,58 @@
     }).then(function () {
       if (PC.conf.bouton !== false) creerBouton();
       majPastille();
-      if (E.ph.stock.genre === 'disque') {
-        surveiller();
-        setInterval(surveiller, 30000);
-        window.addEventListener('focus', surveiller);
-      }
+      if (E.ph.stock.genre === 'disque') demarrerSurveillance();
+      else detecterBureauClaude();
       return PC;
     }).catch(function (e) { console.warn('Photos chantier :', e); if (PC.conf.bouton !== false) creerBouton(); return PC; });
   };
+
+  var surveillanceLancee = false;
+  function demarrerSurveillance() {
+    if (surveillanceLancee) return;
+    surveillanceLancee = true;
+    surveiller();
+    setInterval(surveiller, 30000);
+    window.addEventListener('focus', surveiller);
+  }
+  /* Page Claude installée comme appli : bascule sur le dossier partagé de l'ordinateur */
+  function detecterBureauClaude() {
+    capacite('desktop').then(function (d) {
+      E.bureau = d || null;
+      if (!d) return;
+      if (!d.fs) {
+        return d.install && d.install.state ? d.install.state().then(function (st) { E.installable = st; if (E.ouvert) rendre(); }, function () {}) : null;
+      }
+      return d.permissions.state('full-access').then(function (st) {
+        E.accesBureau = st;
+        if (st === 'granted') return basculerSurDossier();
+        if (E.ouvert) rendre();
+      });
+    }).catch(function () {});
+  }
+  function basculerSurDossier() {
+    var ancien = E.ph;
+    var api = apiBureauClaude(E.bureau);
+    var ph = Phototheque(StockDisque(api));
+    return api.etat().then(function (etat) {
+      E.etatStock = etat;
+      return ph.charger();
+    }).then(function () {
+      ph.ajouterChantiersHote(hote('chantiers', []) || []);
+      E.ancienStock = ancien && ancien.index.photos.length ? ancien : null;
+      E.ph = ph; PC.photo = ph; E.minis = {};
+      E.chantierId = chantierDuLogiciel() || '';
+      return ph.enregistrer();
+    }).then(function () {
+      demarrerSurveillance(); majPastille(); if (E.ouvert) rendre();
+    }).catch(function (e) { message('Dossier partagé inaccessible : ' + (e && e.message ? e.message : e), 'ko'); });
+  }
+  function verserAncien() {
+    var a = E.ancienStock; if (!a) return Promise.resolve();
+    return a.exporterSauvegarde('').then(function (z) { return E.ph.importerSauvegarde(z); }).then(function (n) {
+      E.ancienStock = null; E.chantierId = chantierDuLogiciel() || E.chantierId; message(n + ' fichier(s) de cette page versé(s) dans le dossier partagé.'); rendre();
+    });
+  }
 
   function creerBouton() {
     if (E.bouton) return;
@@ -1073,8 +1240,8 @@
   }
   function urlMini(p) {
     if (E.minis[p.id]) return Promise.resolve(E.minis[p.id]);
-    var rel = p.mini || p.fichier;
-    return E.ph.stock.url(rel).then(function (u) { if (u) E.minis[p.id] = u; return u; }).catch(function () { return ''; });
+    var essai = function (rel) { return rel ? E.ph.stock.url(rel).catch(function () { return ''; }) : Promise.resolve(''); };
+    return essai(p.mini).then(function (u) { return u || essai(p.fichier); }).then(function (u) { if (u) E.minis[p.id] = u; return u; });
   }
 
   /* ---------- Panneau ---------- */
@@ -1160,8 +1327,9 @@
     if (es) {
       es.onchange = function () { var v = es.value === '—' ? '' : es.value; E.ph.modifier(Object.keys(E.sel), {etape: v}).then(function () { E.sel = {}; rendre(); }); };
       corps.querySelector('[data-x=supsel]').onclick = function () {
-        if (!confirmer('Supprimer ' + nbSel + ' fichier(s) de la photothèque ?')) return;
-        E.ph.supprimer(Object.keys(E.sel)).then(function () { E.sel = {}; rendre(); });
+        confirmerDlg('Supprimer ' + nbSel + ' fichier(s) de la photothèque ?', 'Supprimer').then(function (ok) {
+          if (ok) E.ph.supprimer(Object.keys(E.sel)).then(function () { E.sel = {}; rendre(); });
+        });
       };
       corps.querySelector('[data-x=desel]').onclick = function () { E.sel = {}; rendre(); };
     }
@@ -1189,7 +1357,6 @@
       PC.importerFichiers(zips).then(function () { if (autres.length) return ajouterPhotosManuelles(autres); });
     };
   }
-  function confirmer(t) { try { return window.confirm(t); } catch (e) { return true; } }
 
   function vignette(p, liste) {
     var v = el('div', {class: 'pcx-vign' + (E.sel[p.id] ? ' pcx-sel' : ''), tabindex: '0', title: (p.legende || p.nomOrigine) + (p.auteur ? ' — ' + p.auteur : '')});
@@ -1241,9 +1408,9 @@
       E.ph.modifier([p.id], {etape: v.querySelector('[data-x=et]').value, legende: v.querySelector('[data-x=leg]').value, chantierId: v.querySelector('[data-x=ch]').value})
         .then(function () { fermer(); rendre(); message('Enregistré.'); });
     };
-    v.querySelector('[data-x=dl]').onclick = function () { if (url) { var a = el('a', {href: url, download: p.nomOrigine}); document.body.appendChild(a); a.click(); a.remove(); } };
+    v.querySelector('[data-x=dl]').onclick = function () { E.ph.stock.lire(p.fichier).then(function (d) { if (d) telecharger(p.nomOrigine, d); }); };
     var bd = v.querySelector('[data-x=dos]'); if (bd) bd.onclick = function () { E.ph.stock.api.ouvrir(p.fichier); };
-    v.querySelector('[data-x=sup]').onclick = function () { if (confirmer('Supprimer ce fichier de la photothèque ?')) E.ph.supprimer([p.id]).then(function () { fermer(); rendre(); }); };
+    v.querySelector('[data-x=sup]').onclick = function () { confirmerDlg('Supprimer ce fichier de la photothèque ?', 'Supprimer').then(function (ok) { if (ok) E.ph.supprimer([p.id]).then(function () { fermer(); rendre(); }); }); };
   }
 
   function vueImport(corps) {
@@ -1251,12 +1418,18 @@
     var disque = E.ph.stock.genre === 'disque';
     var h = (rap.length ? rap.map(function (r) { return '<div class="pcx-alerte">⏰ ' + esc(r.texte) + (r.chantier ? ' (chantier ' + esc(r.chantier) + ')' : '') + '</div>'; }).join('') : '<div class="pcx-ok">✅ Tous les groupes actifs ont été exportés il y a moins de ' + JOURS_RAPPEL + ' jours.</div>') +
       '<div class="pcx-barre"><button class="pcx-b pcx-p" data-x="zip">Importer un ou plusieurs exports (.zip)</button></div>';
+    if (disque && E.ancienStock) h += '<div class="pcx-alerte">Cette page contenait déjà ' + E.ancienStock.index.photos.filter(function (p) { return !p.supprime; }).length + ' fichier(s) dans sa mémoire. <button class="pcx-b pcx-p" data-x="verser">Les verser dans le dossier partagé</button></div>';
     if (disque) {
       h += '<h3>Dossier surveillé</h3>' + (E.etatStock && E.etatStock.dossier
         ? '<p>Dépose (ou enregistre depuis ton téléphone) les .zip dans <b>' + esc(E.etatStock.dossier) + '/Exports WhatsApp</b> : ils sont importés automatiquement toutes les 30 secondes puis rangés dans « Traités ».</p>' +
           '<div class="pcx-barre"><button class="pcx-b" data-x="voir">Ouvrir le dossier « Exports WhatsApp »</button><button class="pcx-b" data-x="maint">Vérifier maintenant</button><button class="pcx-b" data-x="chg">Changer de dossier partagé</button></div>'
         : '<p class="pcx-alerte">Choisis d\'abord le dossier partagé de la photothèque chantier (le même pour tous tes logiciels, plus tard sur le NAS).</p><button class="pcx-b pcx-p" data-x="chg">Choisir le dossier partagé</button>');
+    } else if (E.bureau && E.bureau.fs && E.accesBureau !== 'granted') {
+      h += '<h3>Dossier partagé de l\'ordinateur</h3><p>Cette page est installée comme appli : elle peut utiliser la même photothèque que tes autres logiciels Chantier (Documents/Photothèque chantier).</p>' +
+        '<button class="pcx-b pcx-p" data-x="acces">Utiliser le dossier partagé</button>' + (E.accesBureau === 'denied' ? ' <button class="pcx-b" data-x="perm">Autorisations…</button>' : '');
     } else {
+      if (E.installable === 'available' || E.installable === 'installed') h += '<div class="pcx-ok">💡 Installe cette page comme appli (menu de la page dans l\'appli Claude, « Installer comme appli ») : elle partagera alors la même photothèque que tes autres logiciels Chantier, sans manipulation. ' +
+        '<button class="pcx-b" data-x="inst">' + (E.installable === 'installed' ? 'Ouvrir l\'appli' : 'Installer comme appli') + '</button></div>';
       h += '<h3>Échanger avec l\'appli installée</h3><p class="pcx-info">Dans une page Claude, les photos restent dans la mémoire de cette page. Pour les verser dans la photothèque partagée de tes applis installées : exporte une sauvegarde ici, puis dépose-la dans le dossier « Exports WhatsApp » de l\'appli (elle est reconnue et fusionnée, sans doublons).</p>' +
         '<div class="pcx-barre"><button class="pcx-b" data-x="sauv">Exporter une sauvegarde (.zip)' + (E.chantierId ? ' de ce chantier' : '') + '</button></div>';
     }
@@ -1277,10 +1450,22 @@
     if ((b = corps.querySelector('[data-x=sauv]'))) b.onclick = function () {
       E.ph.exporterSauvegarde(E.chantierId).then(function (u8) {
         var ch = E.ph.chantier(E.chantierId);
-        var a = el('a', {href: URL.createObjectURL(new Blob([u8], {type: 'application/zip'})), download: 'Sauvegarde photos chantier' + (ch ? ' - ' + nomSur(ch.nom, 40) : '') + '.zip'});
-        document.body.appendChild(a); a.click(); a.remove();
+        return telecharger('Sauvegarde photos chantier' + (ch ? ' - ' + nomSur(ch.nom, 40) : '') + '.zip', new Blob([u8], {type: 'application/zip'}));
       });
     };
+    if ((b = corps.querySelector('[data-x=acces]'))) b.onclick = function () {
+      E.bureau.permissions.request(['full-access']).then(function (r) {
+        E.accesBureau = r['full-access'];
+        if (E.accesBureau === 'granted') return basculerSurDossier();
+        message('Accès refusé : les photos restent dans la mémoire de cette page.', 'ko'); rendre();
+      }, function (e) { message('Demande impossible : ' + e.message, 'ko'); });
+    };
+    if ((b = corps.querySelector('[data-x=perm]'))) b.onclick = function () { E.bureau.permissions.manage().then(detecterBureauClaude); };
+    if ((b = corps.querySelector('[data-x=inst]'))) b.onclick = function () {
+      var inst = E.bureau.install;
+      (E.installable === 'installed' && inst.open ? inst.open() : inst.request()).then(function () {}, function (e) { message('Installation impossible : ' + e.message, 'ko'); });
+    };
+    if ((b = corps.querySelector('[data-x=verser]'))) b.onclick = verserAncien;
   }
   function tableGroupes() {
     var gs = E.ph.index.groupes.slice().sort(function (a, b) { return (b.dernierExport || '').localeCompare(a.dernierExport || ''); });
@@ -1307,11 +1492,11 @@
     };
     Array.prototype.forEach.call(corps.querySelectorAll('[data-a]'), function (b) {
       b.onclick = function () {
-        var c = E.ph.chantier(b.closest('tr').dataset.id), v;
-        if (b.dataset.a === 'ren') { v = window.prompt('Nouveau nom du chantier', c.nom); if (v && propre(v)) { c.nom = propre(v); c.modifie = maintenantIso(); } }
-        if (b.dataset.a === 'grp') { v = window.prompt('Nom exact du groupe WhatsApp à rattacher à « ' + c.nom + ' »', 'Chantier – ' + c.nom); if (v && propre(v)) E.ph.lierGroupe(propre(v), c.id); }
-        if (b.dataset.a === 'fin') { c.termine = !c.termine; c.modifie = maintenantIso(); }
-        E.ph.enregistrer().then(function () { majPastille(); rendre(); });
+        var c = E.ph.chantier(b.closest('tr').dataset.id), a = b.dataset.a, q;
+        if (a === 'ren') q = demanderTexte('Renommer le chantier', '', c.nom).then(function (v) { if (v && propre(v) && propre(v) !== c.nom) { if (c.alias.indexOf(c.nom) < 0) c.alias.push(c.nom); c.nom = propre(v); c.modifie = maintenantIso(); } });
+        else if (a === 'grp') q = demanderTexte('Rattacher un groupe WhatsApp à « ' + c.nom + ' »', 'Nom exact du groupe, tel qu\'il apparaît dans WhatsApp.', 'Chantier – ' + c.nom).then(function (v) { if (v && propre(v)) E.ph.lierGroupe(propre(v), c.id); });
+        else { c.termine = !c.termine; c.modifie = maintenantIso(); q = Promise.resolve(); }
+        q.then(E.ph.enregistrer).then(function () { majPastille(); rendre(); });
       };
     });
   }
@@ -1355,9 +1540,10 @@
     }
     return suivant().then(function () {
       pb.fin();
-      var jsPDF = racine.jspdf && racine.jspdf.jsPDF;
-      if (jsPDF) return rapportPdf(jsPDF, titre, periode, ordre, groupes, photos, images, o);
-      return rapportImprimable(titre, periode, ordre, groupes, photos, images, o);
+      return chargerJsPdf().then(function (jsPDF) {
+        if (jsPDF) return rapportPdf(jsPDF, titre, periode, ordre, groupes, photos, images, o);
+        return rapportImprimable(titre, periode, ordre, groupes, photos, images, o);
+      });
     }, function (e) { pb.fin(); message('Rapport impossible : ' + e.message, 'ko'); });
   };
   function reduire(data, nom) {
@@ -1404,8 +1590,7 @@
       if (col === 1) { col = 0; y += imgH + 14; }
     });
     var nom = 'Rapport photo - ' + nomSur(E.ph.chantier(o.chantierId).nom, 50) + ' - ' + maintenantIso().slice(0, 10) + '.pdf';
-    doc.save(nom);
-    message('Rapport PDF créé : ' + nom);
+    return telecharger(nom, doc.output('blob')).then(function (ok) { if (ok) message('Rapport PDF créé : ' + nom); });
   }
   function rapportImprimable(titre, periode, ordre, groupes, photos, images, o) {
     var r = el('div', {class: 'pcx-rapport'});
@@ -1419,7 +1604,11 @@
       }).join('');
     document.body.appendChild(r);
     r.querySelector('[data-x=f]').onclick = function () { r.remove(); document.body.classList.remove('pcx-impression'); };
-    r.querySelector('[data-x=imp]').onclick = function () { document.body.classList.add('pcx-impression'); setTimeout(function () { window.print(); document.body.classList.remove('pcx-impression'); }, 50); };
+    r.querySelector('[data-x=imp]').onclick = function () {
+      document.body.classList.add('pcx-impression');
+      var imp = E.bureau && E.bureau.window ? E.bureau.window.print() : Promise.resolve(window.print());
+      Promise.resolve(imp).catch(function () {}).then(function () { setTimeout(function () { document.body.classList.remove('pcx-impression'); }, 500); });
+    };
   }
 
   function vueAide(corps) {
