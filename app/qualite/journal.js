@@ -1,5 +1,13 @@
 /* Berge & Bois — historique des versions (affiché dans 🛡 › Versions). Le plus récent en premier. */
 window.QUALITE_JOURNAL = [
+  {version: '1.2.0', date: '2026-12-03', lignes: [
+    'Nouvel onglet « Photos WhatsApp » (groupe Photos) : import des exports WhatsApp (.zip avec médias) des groupes de chantier.',
+    'Le nom du groupe donne le chantier (choix retenu), l’auteur, la date et la légende viennent de la discussion ; l’étape est devinée d’après la légende.',
+    'Photothèque chantier partagée avec les autres logiciels Chantier (dossier Documents/Photothèque chantier par défaut) ; dossier « Exports WhatsApp » surveillé.',
+    'Pas de doublons : un groupe réexporté n’ajoute que les nouvelles photos. Vidéos, PDF et notes vocales rangés à part.',
+    'Étapes Avant travaux / Terrassement / Pose / Finition / Réception, rappel si un groupe actif n’a pas été exporté depuis 7 jours, rapport photo PDF.',
+    'Les photos WhatsApp sont aussi ajoutées à la Photothèque de Berge & Bois.'
+  ]},
   {version: '1.1.0', date: '2026-12-02', lignes: [
     'Contrôle qualité intégré (bouton 🛡 en bas à gauche, ou Ctrl+Maj+Q).',
     'Banc d’essai : tables EN 338 / EN 14080 / Eurocode 5 / neige-vent comparées aux normes, poutres et poteaux recalculés par une méthode indépendante, tous les ouvrages calculés et comparés à la version de référence.',

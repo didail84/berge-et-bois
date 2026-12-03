@@ -1409,6 +1409,7 @@ td.stk-in,span.stk-in{color:var(--ok);font-weight:600} td.stk-out,span.stk-out{c
       <button class="tab" role="tab" data-tab="outils">Outils</button>
       <button class="tab" role="tab" data-tab="note">Note de calcul</button>
       <button class="tab" role="tab" data-tab="phototheque">Photothèque</button>
+      <button class="tab" role="tab" data-tab="whatsapp">Photos WhatsApp</button>
       <button class="tab" role="tab" data-tab="photo">Relevé photo</button>
       <button class="tab" role="tab" data-tab="fiches">Fiches techniques</button>
       <button class="tab" role="tab" data-tab="biblio">Bibliothèque</button>
@@ -1530,6 +1531,8 @@ td.stk-in,span.stk-in{color:var(--ok);font-weight:600} td.stk-out,span.stk-out{c
         <div id="pt-grid"></div>
       </div>
     </section>
+
+    <section class="tabpanel" id="tab-whatsapp" role="tabpanel" hidden></section>
 
     <section class="tabpanel" id="tab-photo" role="tabpanel" hidden>
       <div class="card">
@@ -16162,7 +16165,7 @@ function askOk(msg){
     ['Plans et 3D',['plan','site','v3d','debit']],
     ['Chantier et devis',['devis','chantier','suivi','stock']],
     ['Dossier',['outils','analyses','regles','note','fiches','biblio']],
-    ['Photos',['phototheque','photo']]];
+    ['Photos',['phototheque','whatsapp','photo']]];
   const tabBtn=t=>document.querySelector('.tab[data-tab="'+t+'"]');
   const nav=document.createElement('div'); nav.className='nav2'; nav.id='nav2';
   nav.innerHTML='<div class="nav-g" role="tablist"></div><div class="nav-s"></div>';
@@ -16326,4 +16329,9 @@ function askOk(msg){
 <script src="qualite/reference-figee.js"></script>
 <script src="qualite/cas-reels.js"></script>
 <script src="qualite/cas-reference.js"></script>
+
+<!-- Photos chantier : WhatsApp + photothèque partagée (socle commun) -->
+<script src="photos-chantier/photos-chantier.js"></script>
+<script src="photos-chantier/hote-berge-et-bois.js"></script>
+<script src="photos-chantier/cas-photos.js"></script>
 </body></html>
