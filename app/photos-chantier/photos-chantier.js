@@ -878,6 +878,9 @@
     '.pcx-voile{position:fixed;inset:0;z-index:2147482995;background:rgba(10,14,20,.4);display:flex;justify-content:flex-end}' +
     '.pcx-pan{background:#fff;color:#1f2937;width:min(980px,100vw);height:100%;display:flex;flex-direction:column;font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;box-shadow:-8px 0 30px rgba(0,0,0,.25)}' +
     '.pcx-inline .pcx-pan{width:100%;height:auto;min-height:480px;box-shadow:none;border:1px solid #e5e7eb;border-radius:10px}' +
+    '.pcx-pan *,.pcx-dlg *,.pcx-vue *{box-sizing:border-box}.pcx-pan h2,.pcx-pan h3,.pcx-dlg h3{font-family:inherit;color:inherit;letter-spacing:normal;text-transform:none}' +
+    '.pcx-pan .pcx-filtres select,.pcx-pan .pcx-filtres input,.pcx-pan .pcx-tete select,.pcx-pan .pcx-barre select,.pcx-pan .pcx-barre input{width:auto;min-width:0;max-width:100%;margin:0;flex:0 1 auto;height:auto;min-height:32px}' +
+    '.pcx-pan button,.pcx-dlg button,.pcx-vue button{width:auto;margin:0;text-transform:none;letter-spacing:normal}.pcx-pan table{margin:0}' +
     '.pcx-tete{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #e5e7eb;flex-wrap:wrap}.pcx-tete h2{font-size:17px;margin:0;flex:1;min-width:160px}' +
     '.pcx-tete select{font:inherit;padding:6px 8px;border:1px solid #d1d5db;border-radius:7px;max-width:260px}' +
     '.pcx-x{border:0;background:#f3f4f6;border-radius:7px;width:32px;height:32px;cursor:pointer;font-size:18px}' +
