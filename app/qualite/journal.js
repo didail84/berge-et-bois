@@ -1,5 +1,16 @@
 /* Berge & Bois — historique des versions (affiché dans 🛡 › Versions). Le plus récent en premier. */
 window.QUALITE_JOURNAL = [
+  {version: '1.3.0', date: '2026-12-03', lignes: [
+    'Socle 2.0 : sauvegarde automatique (chaque jour, toutes les 30 min si modifié, avant chaque mise à jour) dans Documents/Didail/Sauvegardes, 2ᵉ copie possible vers un NAS ou Google Drive, restauration en un clic.',
+    'Ctrl+Z / Ctrl+Maj+Z : annuler et rétablir les modifications ; historique des modifications ; corbeille 30 jours pour les projets supprimés.',
+    'Recherche universelle Ctrl+K : projets, onglets, articles du stock, chantiers communs, commandes.',
+    'Barre d’état : enregistré/modifié, en ligne/hors ligne, profil, notifications, assistant.',
+    'Assistant IA commun (Ctrl+I) qui connaît le projet ouvert, avec plafond par jour et règles hors ligne ; réponses étiquetées « estimation IA ».',
+    'Alertes du jour (stock bas…), centre de notifications, base commune des chantiers partagée avec les autres logiciels Chantier.',
+    'Profils et droits, code de verrouillage (Ctrl+Maj+L), export de sauvegarde chiffré par mot de passe.',
+    'Affichage : mode sombre (Ctrl+Maj+D), taille du texte (Ctrl + / Ctrl −), densité « gros boutons », contraste renforcé, lecture à voix haute, décor de saison.',
+    'Mode démo (noms, téléphones, adresses et prix masqués), visite guidée, aide (F1), raccourcis (Ctrl+/), statistiques d’usage locales, rapports de plantage.'
+  ]},
   {version: '1.2.0', date: '2026-12-03', lignes: [
     'Nouvel onglet « Photos WhatsApp » (groupe Photos) : import des exports WhatsApp (.zip avec médias) des groupes de chantier.',
     'Le nom du groupe donne le chantier (choix retenu), l’auteur, la date et la légende viennent de la discussion ; l’étape est devinée d’après la légende.',
