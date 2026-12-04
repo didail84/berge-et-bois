@@ -13,7 +13,7 @@
 .sc-lien{background:none;border:0;color:var(--sc-accent);cursor:pointer;font:inherit;text-decoration:underline;padding:0 .3em}
 .sc-note,.sc-vide{color:var(--sc-encre2);font-size:.88em}
 .sc-bad{color:var(--sc-bad)}
-kbd{font:600 .78em ui-monospace,monospace;border:1px solid var(--sc-trait);border-bottom-width:2px;border-radius:4px;padding:0 .35em;background:var(--sc-fond2)}
+[class^="sc-"] kbd,.sc-pal kbd,.sc-barre kbd,.sc-panneau kbd{font:600 .78em ui-monospace,monospace;border:1px solid var(--sc-trait);border-bottom-width:2px;border-radius:4px;padding:0 .35em;background:var(--sc-fond2)}
 
 /* Panneau latéral */
 .sc-panneau{position:fixed;top:0;right:0;bottom:0;width:min(420px,96vw);background:var(--sc-fond);color:var(--sc-encre);box-shadow:var(--sc-ombre);z-index:9000;display:flex;flex-direction:column;animation:sc-glisse .18s ease-out}
@@ -84,7 +84,7 @@ kbd{font:600 .78em ui-monospace,monospace;border:1px solid var(--sc-trait);borde
 .sc-bulle{position:fixed;z-index:9700;background:var(--sc-encre);color:var(--sc-fond);border-radius:8px;padding:.6em .8em;max-width:280px;font-size:.88em;box-shadow:var(--sc-ombre)}
 .sc-visite{max-width:320px;background:var(--sc-fond);color:var(--sc-encre);border-top:4px solid var(--sc-accent)}
 .sc-cible{outline:3px solid var(--sc-accent)!important;outline-offset:3px;border-radius:4px;position:relative;z-index:9600}
-details{border-bottom:1px solid var(--sc-trait);padding:.5em 0} summary{cursor:pointer;font-weight:600}
+.sc-panneau details{border-bottom:1px solid var(--sc-trait);padding:.5em 0} .sc-panneau summary{cursor:pointer;font-weight:600}
 
 /* Assistant */
 .sc-ia textarea{width:100%;box-sizing:border-box;font:inherit;border:1px solid var(--sc-trait);border-radius:8px;padding:.5em;background:var(--sc-fond);color:var(--sc-encre)}

@@ -1,4 +1,4 @@
-/* Socle 2.0.0 — didail84/socle — fichier assemblé, ne pas modifier : changer app/socle/*.js puis « node construire.js » */
+/* Socle 2.0.1 — didail84/socle — fichier assemblé, ne pas modifier : changer app/socle/*.js puis « node construire.js » */
 /* ===== noyau.js ===== */
 /*
  * Socle 2.0 — noyau commun (didail84/socle)
@@ -22,7 +22,7 @@
   };
 
   var S = racine.Socle || {};
-  S.version = '2.0.0';
+  S.version = '2.0.1';
   S.SUITES = SUITES;
   S.conf = S.conf || {logiciel: 'Logiciel', version: '0.0.0', suite: 'chantier', cles: [], prefixe: '', depot: '', pont: null};
   S.aDom = typeof document !== 'undefined' && typeof window !== 'undefined';
@@ -1344,10 +1344,12 @@
     r = r || A.reglages();
     if (!S.aDom) return r;
     var h = document.documentElement;
-    if (r.theme === 'auto') h.removeAttribute('data-theme'); else h.setAttribute('data-theme', r.theme === 'sombre' ? 'dark' : 'light');
+    /* le thème du logiciel n'est touché que si on l'a choisi dans le socle */
+    if (r.theme !== 'auto') { h.setAttribute('data-theme', r.theme === 'sombre' ? 'dark' : 'light'); A._themePose = true; }
+    else if (A._themePose) { h.removeAttribute('data-theme'); A._themePose = false; }
     var saison = r.saison === 'auto' ? A.saisonDu() : r.saison;
     if (saison && saison !== 'aucune') h.dataset.saison = saison; else delete h.dataset.saison;
-    h.style.fontSize = r.texte + '%';
+    if (r.texte !== 100 || h.style.fontSize) h.style.fontSize = r.texte === 100 ? '' : r.texte + '%';
     h.dataset.densite = r.densite;
     h.classList.toggle('sc-contraste', !!r.contraste);
     h.classList.toggle('sc-sans-anim', !r.animations);
