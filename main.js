@@ -5,7 +5,7 @@
  * une adresse fixe, pour que la collection enregistrée (localStorage, IndexedDB)
  * soit retrouvée à chaque lancement.
  */
-const {app, BrowserWindow, protocol, net, shell, ipcMain, dialog, session, systemPreferences, Menu} = require('electron');
+const {app, BrowserWindow, protocol, net, shell, ipcMain, dialog, session, systemPreferences, Menu, Notification} = require('electron');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const {pathToFileURL} = require('node:url');
@@ -302,6 +302,7 @@ app.whenReady().then(() => {
   setupPermissions();
   setupIpc();
   setupPhotosChantier();
+  require('./socle-main.js').installer({app, ipcMain, shell, dialog, Notification, PKG, fenetre: () => win});
   createWindow();
   if (!BANC) setTimeout(checkUpdate, 8000);
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); else if (win) win.show(); });
