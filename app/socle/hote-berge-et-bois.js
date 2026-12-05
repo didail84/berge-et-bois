@@ -10,7 +10,7 @@
   'use strict';
   var S = window.Socle;
   if (!S) return;
-  var V = (window.QUALITE_JOURNAL && window.QUALITE_JOURNAL[0] && window.QUALITE_JOURNAL[0].version) || '1.3.0';
+  var V = (window.QUALITE_JOURNAL && window.QUALITE_JOURNAL[0] && window.QUALITE_JOURNAL[0].version) || '1.4.0';
 
   function ouvrirOnglet(t) { var b = document.querySelector('.tab[data-tab="' + t + '"]'); if (b) b.click(); }
   function projets() { try { return lsGet(LS_PROJ) || {}; } catch (e) { return {}; } }
@@ -108,4 +108,22 @@
     Store.remove = function (nom) { var d = projets()[nom]; if (d) S.corbeille.jeter('projet', d, nom, function (o) { Store.save(o); }); return rem0(nom); };
     S.corbeille.quandRestaurer('projet', function (o) { Store.save(o); });
   } catch (e) { /* Store absent */ }
+
+  /* ---------- Socle 3.0 : Le Carrefour — nouveautés, prochainement, liens avec les autres logiciels ---------- */
+  var SC = window.Socle;
+  SC.conf.nouveautes = [{version: '1.4.0', date: '2026-12-05', lignes: [
+    {texte: 'Le Carrefour (Ctrl+Maj+K) : tous vos logiciels en tuiles, « Reprendre » là où vous en étiez, chercher dans tous les logiciels, santé de l’ensemble, copie de toutes les sauvegardes sur clé USB ou NAS.', aller: function () { window.Socle.carrefour.ouvrir(); }},
+    {texte: 'Réglages communs : thème, taille du texte, densité, langue, niveau d’affichage, clé de l’assistant IA, code de verrouillage, profils et en-tête société (PDF, devis) — changés une fois, appliqués dans tous les logiciels.', aller: function () { window.Socle.ui.reglages('communs'); }},
+    {texte: 'Fenêtre : Ctrl+Alt+← → ↑ ↓ rangent la fenêtre sur une moitié de l’écran (Ctrl+Alt+Entrée : grande), bords des panneaux à tirer à la souris, dispositions mémorisées, mode chantier à gros boutons (Ctrl+Alt+M).', aller: function () { window.Socle.fenetre.ouvrirDispositions(); }},
+    'Passer d’un logiciel à l’autre : Ctrl+Maj+1 à 9 pour vos favoris, « Côte à côte » pour en ouvrir un à droite de celui-ci, fiche chantier commune, presse-papiers chantier.',
+    'Niveau d’affichage des calculs : Simple (la réponse en clair), Détail ou Expert (Réglages communs › Affichage).',
+    {texte: 'Prochainement : votez pour les nouveautés qui vous serviraient et notez vos idées (Ctrl+K › « Mon idée »).', aller: function () { window.Socle.carrefour.ouvrirProchainement(); }}
+  ]}].concat(SC.conf.nouveautes || []);
+  SC.conf.prochainement = [
+    {id: "fleche", titre: "Flèche et vibrations des planchers", texte: "Vérification Eurocode 5 des planchers et pontons (confort au pas)."},
+    {id: "plans", titre: "Plans de détail cotés", texte: "Assemblages et fondations en PDF A3."},
+    {id: "vegetal", titre: "Génie végétal chiffré", texte: "Fascines, boutures et lits de plants dans le devis."}
+  ];
+
+  if (typeof Store !== 'undefined' && Store.save) { var sv3 = Store.save; Store.save = function (P) { try { SC.carrefour.noter({type: 'projet', titre: 'Projet ' + ((P && P.nom) || ''), chantier: P && P.nom}); } catch (e) { /* rien */ } return sv3.apply(Store, arguments); }; }
 })();

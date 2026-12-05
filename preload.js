@@ -47,5 +47,18 @@ contextBridge.exposeInMainWorld('socleDisque', {
   ouvrirExterne: (u) => ipcRenderer.invoke('socle:ouvrirExterne', u),
   notifier: (t, x) => ipcRenderer.invoke('socle:notifier', t, x),
   ouvrirLien: (u) => ipcRenderer.invoke('socle:ouvrirLien', u),
-  surLien: (fn) => ipcRenderer.on('socle:lien', (e, url) => fn(url))
+  surLien: (fn) => ipcRenderer.on('socle:lien', (e, url) => fn(url)),
+  lireCommun: (n) => ipcRenderer.invoke('socle:lireCommun', n),
+  ecrireCommun: (n, t) => ipcRenderer.invoke('socle:ecrireCommun', n, t),
+  deposer: (d, f, t) => ipcRenderer.invoke('socle:deposer', d, f, t),
+  relever: (d) => ipcRenderer.invoke('socle:relever', d),
+  jeter: (d, f) => ipcRenderer.invoke('socle:jeter', d, f),
+  infoAppli: () => ipcRenderer.invoke('socle:infoAppli'),
+  lancer: (e) => ipcRenderer.invoke('socle:lancer', e),
+  ranger: (o) => ipcRenderer.invoke('socle:ranger', o),
+  bornes: () => ipcRenderer.invoke('socle:bornes'),
+  placer: (b) => ipcRenderer.invoke('socle:placer', b),
+  derniereVersion: (d) => ipcRenderer.invoke('socle:derniereVersion', d),
+  espaceDisque: () => ipcRenderer.invoke('socle:espaceDisque'),
+  toutCopier: () => ipcRenderer.invoke('socle:toutCopier')
 });

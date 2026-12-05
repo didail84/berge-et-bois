@@ -1,4 +1,4 @@
-/* Banc d'essai du socle 2.0 — « npm test » (ou node tests/banc-socle.js).
+/* Banc d'essai du socle 3.0 — « npm test » (ou node tests/banc-socle.js).
    Un seul cas faux = code de sortie 1 (la version ne peut pas être fabriquée).
    SOCLE_FAUX=1 fausse volontairement un cas pour vérifier que le banc le détecte. */
 'use strict';
@@ -202,6 +202,52 @@ async function rejette(nom, fn, motif) { try { await fn(); cas(nom, false, 'pas 
   S.voix.commande(/^ajoute (\S+) (.+?) au chantier (?:de |d’|d')?(.+)$/i, (m) => { vu = [S.voix.nombre(m[1]), m[2], m[3]]; });
   S.voix.executer('ajoute douze gabions 2x1x1 au chantier d’Apt');
   egal('K10 commande vocale comprise', vu, [12, 'gabions 2x1x1', 'Apt']);
+
+  /* L. Le Carrefour (socle 3.0) */
+  const Cf = S.carrefour;
+  await Cf.envoyerReglages();
+  S.accessibilite.regler({texte: 130, theme: 'sombre'});
+  await new Promise((r) => setTimeout(r, 20));
+  const rc = await Cf.lire('reglages-communs.json', null);
+  egal('L1 un réglage changé part dans le fichier commun', [rc && rc.valeurs.confort.texte, rc && rc.valeurs.confort.theme], [130, 'sombre']);
+  await Cf.ecrire('reglages-communs.json', {quand: '2099-01-01T00:00:00.000Z', par: 'Roseau Gestion', valeurs: {confort: Object.assign(S.accessibilite.reglages(), {texte: 110}), ia: {cle: 'CLE-COMMUNE', modele: 'gemini-2.5-flash', plafondJour: 50}, niveau: 'simple'}});
+  await Cf.relireReglages();
+  egal('L2 réglages venus d’un autre logiciel appliqués (texte, clé IA, niveau)', [S.accessibilite.reglages().texte, S.ia.reglages().cle, Cf.niveau()], [110, 'CLE-COMMUNE', 'simple']);
+  const rc2 = await Cf.lire('reglages-communs.json', null);
+  egal('L3 appliquer ne renvoie pas le fichier (pas de ping-pong)', rc2.par, 'Roseau Gestion');
+  S.stock.ecrire('commun-actif', false);
+  S.accessibilite.regler({texte: 90});
+  await new Promise((r) => setTimeout(r, 20));
+  egal('L4 partage désactivé : le fichier commun ne bouge plus', (await Cf.lire('reglages-communs.json', null)).valeurs.confort.texte, 110);
+  S.stock.ecrire('commun-actif', true);
+  await Cf.inscrire();
+  const lg = await Cf.logiciels();
+  egal('L5 le logiciel s’inscrit dans le registre avec sa version et son socle', lg.map((x) => [x.nom, x.version, x.socle]), [['Essai', '1.0.0', S.version]]);
+  await Cf.modifier('logiciels.json', {logiciels: {}}, (r) => { r.logiciels['Gabarit'] = {nom: 'Gabarit', version: '2.3.0', socle: '2.0.1', suite: 'chantier', sauvegarde: new Date().toISOString()}; return r; });
+  const sa = await Cf.sante();
+  cas('L6 santé : ancien socle signalé', sa.alertes.some((a) => /Gabarit utilise un ancien socle/.test(a)), sa.alertes);
+  await Cf.noter({titre: 'Devis D-12', chantier: 'Étang de la Raille'});
+  await Cf.noter({titre: 'Photos', chantier: 'Bassin Lourmarin'});
+  await Cf.noter({titre: 'Devis D-12', chantier: 'Étang de la Raille'});
+  egal('L7 activité : la plus récente en tête, pas de doublon', (await Cf.activite()).filter((a) => a.type !== 'modification').map((a) => a.titre), ['Devis D-12', 'Photos']);
+  egal('L8 activité filtrée par chantier (sans accents ni majuscules)', (await Cf.activite({chantier: 'ETANG DE LA RAILLE'})).length, 1);
+  await Cf.copier({type: 'lignes', titre: 'Gabions', lignes: [{designation: 'Gabion 2x1x1', unite: 'u', qte: 12}]});
+  await Cf.copier({type: 'texte', titre: 'Note', texte: 'Accès par le chemin'});
+  egal('L9 presse-papiers chantier : dernier en premier, filtre par type', [(await Cf.presse())[0].titre, (await Cf.presse('lignes')).length], ['Note', 1]);
+  let recu = null;
+  Cf.recevoir((c) => { recu = c; return true; });
+  await Cf.envoyer('Essai', {format: 'didail-lot', titre: 'Mur gabions', lots: [{titre: 'Gabions', lignes: [{designation: 'Cage', unite: 'u', qte: 20, pu: 85}]}]}, {ouvrir: false});
+  const nrecu = await Cf.relever();
+  egal('L10 envoi entre logiciels reçu une seule fois', [nrecu, recu && recu.lots[0].lignes[0].qte, await Cf.relever()], [1, 20, 0]);
+  S.conf.nouveautes = [{version: '1.0.0', lignes: ['Nouveau calcul']}, {version: '0.9.0', lignes: ['Ancien']}];
+  S.stock.ecrire('version-vue', '0.9.0');
+  egal('L11 nouveautés montrées une fois, seulement celles depuis la dernière version vue', [(Cf.montrerNouveautes() || []).map((v) => v.version), Cf.montrerNouveautes()], [['1.0.0'], false]);
+  await Cf.voter('export-ifc', 1); await Cf.noterIdee('Export vers Everwin');
+  const ti = await Cf.texteIdees();
+  cas('L12 idées et votes prêts à coller dans Claude', /👍 Essai › export-ifc/.test(ti) && /\[Essai\] Export vers Everwin/.test(ti), ti);
+  egal('L13 comparaison de versions (V majuscule acceptée)', [Cf.comparerVersions('V2.10.0', '2.9.1') > 0, Cf.comparerVersions('v1.0.0', '1.0.0')], [true, 0]);
+  egal('L14 en-tête société partagé dans les PDF', (S.stock.ecrire('entete', {societe: 'Compagnie des Forestiers', ville: 'Apt', cp: '84400', siret: '123'}), S.exports.entete()), 'Compagnie des Forestiers — 84400 Apt — SIRET 123');
+  cas('L15 astuce du jour', typeof Cf.astuceDuJour() === 'string' && Cf.astuceDuJour().length > 20);
 
   /* Cas volontairement faux (vérifie que le banc détecte une erreur) */
   if (FAUX) egal('Z1 cas faussé exprès', S.u.norm('Apt'), 'APT');

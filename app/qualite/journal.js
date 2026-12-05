@@ -1,5 +1,8 @@
 /* Berge & Bois — historique des versions (affiché dans 🛡 › Versions). Le plus récent en premier. */
 window.QUALITE_JOURNAL = [
+  {version: '1.4.0', date: '2026-12-05', lignes: [
+    'Socle 3.0 « Le Carrefour » : réglages communs à tous les logiciels, Ctrl+Maj+K pour passer d’un logiciel à l’autre, rangement de la fenêtre (Ctrl+Alt+flèches), panneaux redimensionnables, mode chantier, presse-papiers chantier, Quoi de neuf, Prochainement et Mon idée.'
+  ]},
   {version: '1.3.0', date: '2026-12-03', lignes: [
     'Socle 2.0 : sauvegarde automatique (chaque jour, toutes les 30 min si modifié, avant chaque mise à jour) dans Documents/Didail/Sauvegardes, 2ᵉ copie possible vers un NAS ou Google Drive, restauration en un clic.',
     'Ctrl+Z / Ctrl+Maj+Z : annuler et rétablir les modifications ; historique des modifications ; corbeille 30 jours pour les projets supprimés.',
