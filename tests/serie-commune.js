@@ -277,7 +277,8 @@ async function pieger(page) {
       const casse = compterCasse(sortie.texte);
       cas('4 Saisies pièges', '« ' + r.texte + ' » : ' + sortie.res.champs + ' champ(s) piégé(s) sans plantage', v.erreurs.length === avant, v.erreurs.slice(avant));
       cas('4 Saisies pièges', '« ' + r.texte + ' » : pas de NaN / undefined affiché', casse <= casseDepart, sortie.texte.match(AFFICHAGE_CASSE));
-      cas('4 Saisies pièges', '« ' + r.texte + ' » : aucune saisie ne fige le logiciel plus de 3 s (pire : ' + (sortie.res.max / 1000).toFixed(1) + ' s)', sortie.res.max < 3000, sortie.res.ou);
+      const delaiSaisie = CONF.delaiSaisie || 3000;
+      cas('4 Saisies pièges', '« ' + r.texte + ' » : aucune saisie ne fige le logiciel plus de ' + delaiSaisie / 1000 + ' s (pire : ' + (sortie.res.max / 1000).toFixed(1) + ' s)', sortie.res.max < delaiSaisie, sortie.res.ou);
     }
     info(totalChamps + ' champs piégés avec ' + PIEGES.length + ' valeurs chacun');
 
