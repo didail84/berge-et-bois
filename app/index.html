@@ -10157,9 +10157,24 @@ function computeCore(P0){
   R.P=P; R.Pdeb=Pi;
   return R;
 }
+/* Garde-fou des saisies (série commune, point 4) : une valeur infinie ou démesurée (ex. 99 999 999 999 m)
+   faisait tourner les boucles de découpe sans fin jusqu'au plantage de la fenêtre. */
+const SAISIE_MAX=1e6;
+function saisieAberrante(P){
+  const ignore=/(^_|id$|^id|date|heure|time|^ts$|modif|cree|version|seed|graine)/i;
+  const voir=(v)=>{ if(typeof v==='number') return !Number.isFinite(v)||Math.abs(v)>SAISIE_MAX;
+    if(typeof v==='string'&&/^\s*-?[\d.,]+(e[+-]?\d+)?\s*$/i.test(v)){ const n=+v.replace(',','.'); return !Number.isFinite(n)||Math.abs(n)>SAISIE_MAX; } return false; };
+  const fouiller=(o,chemin,prof)=>{ for(const k in o){ if(ignore.test(k)) continue; const v=o[k], c=chemin?chemin+'.'+k:k;
+      if(v&&typeof v==='object'){ if(prof<4){ const r=fouiller(v,c,prof+1); if(r) return r; } }
+      else if(voir(v)) return c; }
+    return null; };
+  return fouiller(P,'',0);
+}
 function computeOnce(P){
   const C=ctxOf(P);
   const R={P,C,elements:[],conns:[],fond:[],gc:null,pieces:[],warn:[],info:[],dispo:[],bois:[],quinc:[],beton:[],summary:{},supports:[],chute:0.08};
+  const aberr=saisieAberrante(P);
+  if(aberr){ const e=new Error(`valeur impossible dans le champ « ${aberr} »`); e.saisie=aberr; throw e; }
   const fam=FAM(P.type);
   if(fam==='deck') (P.cl && P.forme==='libre' && P.cSens!=='droit' && Array.isArray(P.poly) ? designDeckCourbe : designDeck)(P,C,R);
   else if(fam==='passerelle') designPasserelle(P,C,R);
@@ -12463,7 +12478,9 @@ function catFill(R){
   const libHtml = libres.length ? `<h4 class="cat-h">Lignes libres et reprises (${libres.length})</h4><table class="compact"><tbody>${libres.map((l,k)=>`<tr class="cat-row${l.on===false?'':' on'}"><td><label><input type="checkbox" data-lk="${k}" ${l.on===false?'':'checked'}> ${esc(l.des)}</label></td><td class="n"><input class="mini" type="number" min="0" step="any" data-lq="${k}" value="${l.q}"></td><td class="muted">${esc(l.u||'u')}</td><td class="n"><input class="mini" type="number" min="0" step="any" data-lp="${k}" value="${l.pu}"></td><td class="n">${eur((+l.q||0)*(+l.pu||0))} <button type="button" class="btn sm" data-ldel="${k}" title="Supprimer">✕</button></td></tr>`).join('')}</tbody></table>` : '';
   el.innerHTML = libHtml + doms.map(d=>{ const its=items.filter(i=>i.dom===d); return `<h4 class="cat-h">${esc(d)} <span class="muted">(${its.length})</span></h4><table class="compact"><thead><tr><th>Article</th><th class="n">Qté</th><th>Unité</th><th class="n">PU HT par unité</th><th class="n">Total</th></tr></thead><tbody>${its.map(row).join('')}</tbody></table>`; }).join('') || '<p class="muted">Aucun article ne correspond.</p>';
 }
-function catRerun(){ const y=window.scrollY; run(); window.scrollTo(0,y); }
+/* Recalcul après une modification du catalogue ou des options : regroupé (une seule fois après une série de saisies)
+   au lieu d'un recalcul complet à chaque champ — la série commune a montré jusqu'à 2 s d'attente par saisie. */
+function catRerun(){ clearTimeout(catRerun._t); catRerun._t=setTimeout(()=>{ const y=window.scrollY; run(); window.scrollTo(0,y); },150); }
 function bindCatalogue(R){
   const card=document.getElementById('cat-card'); if(!card) return; const P=PROJ;
   const det=document.getElementById('cat-det');
@@ -12564,8 +12581,8 @@ function bindOptions(R){
   const set=(id,k,v)=>{ const O=(P.devisOpt=P.devisOpt||{}); const e=(O[id]=O[id]||{}); e[k]=v; if(!e.m&&e.q==null&&e.pu==null&&!e.u) delete O[id]; CATUI.optOpen=true; catRerun(); };
   card.onchange=e=>{ const t=e.target;
     if(t.dataset.om!==undefined) set(t.dataset.om,'m',t.value);
-    else if(t.dataset.oq!==undefined) set(t.dataset.oq,'q',t.value===''?null:+t.value);
-    else if(t.dataset.op!==undefined) set(t.dataset.op,'pu',t.value===''?null:+t.value);
+    else if(t.dataset.oq!==undefined){ const q=parseFloat(String(t.value).replace(',','.')); set(t.dataset.oq,'q',t.value===''||!isFinite(q)?null:Math.max(0,q)); }
+    else if(t.dataset.op!==undefined){ const pu=parseFloat(String(t.value).replace(',','.')); set(t.dataset.op,'pu',t.value===''||!isFinite(pu)?null:Math.max(0,pu)); }
     else if(t.dataset.ou!==undefined) set(t.dataset.ou,'u',t.value); };
   document.getElementById('opt-clear').onclick=()=>{ P.devisOpt={}; CATUI.optOpen=true; catRerun(); };
   document.getElementById('opt-ic').onclick=()=>{ const O=(P.devisOpt=P.devisOpt||{}); ['ic1','ic2','ic6'].forEach(id=>{ (O[id]=O[id]||{}).m='inclus'; }); CATUI.optOpen=true; catRerun(); };
@@ -13302,14 +13319,16 @@ function renderBiblio(){
     <div class="plan-bar"><div class="field"><label for="nl-t">Épaisseur (mm)</label><input id="nl-t" type="number" value="25" step="1"></div><div class="field"><label for="nl-w">Largeur (mm)</label><input id="nl-w" type="number" value="140" step="1"></div><button class="btn sm" type="button" id="nl-add" style="align-self:flex-end">Ajouter</button></div></div>
   <div class="card"><h2 style="margin-bottom:10px">Classes de résistance (EN 338, EN 14080)</h2><div class="tw"><table><thead><tr><th>Classe</th><th>Type</th><th class="n">f<sub>m,k</sub></th><th class="n">f<sub>c,0,k</sub></th><th class="n">f<sub>c,90,k</sub></th><th class="n">f<sub>v,k</sub></th><th class="n">E<sub>0,mean</sub></th><th class="n">ρ<sub>k</sub></th><th class="n">ρ<sub>mean</sub></th></tr></thead><tbody>${cls}</tbody></table></div></div>`;
   if(typeof bindMajPrix==='function') bindMajPrix();
-  const after=()=>{ saveBib(); fillSelects(); run(); };
-  document.querySelectorAll('[data-pb]').forEach(i=>i.onchange=()=>{ PRIX.bois[i.dataset.pb]=+i.value; if(BIB.ess[i.dataset.pb]) BIB.ess[i.dataset.pb].prix=+i.value; after(); });
-  document.querySelectorAll('[data-pg]').forEach(i=>i.onchange=()=>{ PRIX[i.dataset.pg]=+i.value; after(); });
+  /* Bibliothèque de prix : recalcul regroupé après une série de saisies, et jamais de prix « NaN » ou négatif enregistré (série commune, 09/12/2026) */
+  const after=()=>{ clearTimeout(after._t); after._t=setTimeout(()=>{ saveBib(); fillSelects(); run(); },150); };
+  const prixOk=(v,avant)=>{ const n=parseFloat(String(v).replace(',','.')); return isFinite(n)&&n>=0?n:avant; };
+  document.querySelectorAll('[data-pb]').forEach(i=>i.onchange=()=>{ PRIX.bois[i.dataset.pb]=prixOk(i.value,PRIX.bois[i.dataset.pb]); if(BIB.ess[i.dataset.pb]) BIB.ess[i.dataset.pb].prix=PRIX.bois[i.dataset.pb]; after(); });
+  document.querySelectorAll('[data-pg]').forEach(i=>i.onchange=()=>{ PRIX[i.dataset.pg]=prixOk(i.value,PRIX[i.dataset.pg]); after(); });
   document.querySelectorAll('[data-qn]').forEach(i=>i.onchange=()=>{ PRIX.quinc[+i.dataset.qn][0]=i.value; after(); });
-  document.querySelectorAll('[data-qp]').forEach(i=>i.onchange=()=>{ PRIX.quinc[+i.dataset.qp][1]=+i.value; after(); });
+  document.querySelectorAll('[data-qp]').forEach(i=>i.onchange=()=>{ PRIX.quinc[+i.dataset.qp][1]=prixOk(i.value,PRIX.quinc[+i.dataset.qp][1]); after(); });
   document.querySelectorAll('[data-qdel]').forEach(b=>b.onclick=()=>{ PRIX.quinc.splice(+b.dataset.qdel,1); after(); renderBiblio(); });
   document.querySelectorAll('[data-edel]').forEach(b=>b.onclick=()=>{ delete BIB.ess[b.dataset.edel]; applyBib(BIB); if(P.essence===b.dataset.edel) P.essence='pin4'; if(P.essenceLames===b.dataset.edel) P.essenceLames='pin4'; after(); renderBiblio(); });
-  document.querySelectorAll('[data-qc]').forEach(i=>i.onchange=()=>{ const r=PRIX.quinc[+i.dataset.qc]; if(+i.value>0) r[2]=+i.value; else r.length=2; after(); });
+  document.querySelectorAll('[data-qc]').forEach(i=>i.onchange=()=>{ const r=PRIX.quinc[+i.dataset.qc]; const c=prixOk(i.value,0); if(c>0) r[2]=c; else r.length=2; after(); });
   $('q-add').onclick=()=>{ PRIX.quinc.push(['Nouvel article',1]); after(); renderBiblio(); };
   $('p-reset').onclick=()=>{ BIB.prix=null; BIB.catPrix=null; applyBib(BIB); saveBib(); fillSelects(); run(); renderBiblio(); toast('Prix par défaut rétablis'); };
   $('ne-add').onclick=()=>{ const nom=$('ne-nom').value.trim(); if(!nom){ toast('Donne un nom à l’essence'); return; } const k='u_'+slug(nom); const [a,b]=String($('ne-vie').value).split(/[-–à ]+/).map(Number); BIB.ess[k]={nom, cl:$('ne-cl').value, clMax:+$('ne-clm').value, feuillu:$('ne-feu').checked, tann:$('ne-tan').checked, durab:'Essence personnalisée', usage:'—', vie:[a||10,b||a||20], groupe:$('ne-feu').checked?'feuillu':'resineux', prix:+$('ne-prix').value}; applyBib(BIB); PRIX.bois[k]=+$('ne-prix').value; after(); renderBiblio(); toast('Essence ajoutée'); };

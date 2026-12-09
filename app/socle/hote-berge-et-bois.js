@@ -10,7 +10,7 @@
   'use strict';
   var S = window.Socle;
   if (!S) return;
-  var V = (window.QUALITE_JOURNAL && window.QUALITE_JOURNAL[0] && window.QUALITE_JOURNAL[0].version) || '1.4.0';
+  var V = (window.QUALITE_JOURNAL && window.QUALITE_JOURNAL[0] && window.QUALITE_JOURNAL[0].version) || '1.4.1';
 
   function ouvrirOnglet(t) { var b = document.querySelector('.tab[data-tab="' + t + '"]'); if (b) b.click(); }
   function projets() { try { return lsGet(LS_PROJ) || {}; } catch (e) { return {}; } }
@@ -111,7 +111,10 @@
 
   /* ---------- Socle 3.0 : Le Carrefour — nouveautés, prochainement, liens avec les autres logiciels ---------- */
   var SC = window.Socle;
-  SC.conf.nouveautes = [{version: '1.4.0', date: '2026-12-05', lignes: [
+  SC.conf.nouveautes = [{version: '1.4.1', date: '2026-12-09', lignes: [
+    'Fiabilité : une dimension impossible (infinie ou démesurée) arrête le calcul avec un message clair au lieu de figer la fenêtre.',
+    'Catalogue et options du devis : recalcul regroupé après une série de saisies (plus de saccades), quantités et prix négatifs ou illisibles ignorés (bibliothèque de prix comprise).'
+  ]}, {version: '1.4.0', date: '2026-12-05', lignes: [
     {texte: 'Le Carrefour (Ctrl+Maj+K) : tous vos logiciels en tuiles, « Reprendre » là où vous en étiez, chercher dans tous les logiciels, santé de l’ensemble, copie de toutes les sauvegardes sur clé USB ou NAS.', aller: function () { window.Socle.carrefour.ouvrir(); }},
     {texte: 'Réglages communs : thème, taille du texte, densité, langue, niveau d’affichage, clé de l’assistant IA, code de verrouillage, profils et en-tête société (PDF, devis) — changés une fois, appliqués dans tous les logiciels.', aller: function () { window.Socle.ui.reglages('communs'); }},
     {texte: 'Fenêtre : Ctrl+Alt+← → ↑ ↓ rangent la fenêtre sur une moitié de l’écran (Ctrl+Alt+Entrée : grande), bords des panneaux à tirer à la souris, dispositions mémorisées, mode chantier à gros boutons (Ctrl+Alt+M).', aller: function () { window.Socle.fenetre.ouvrirDispositions(); }},

@@ -1,0 +1,6 @@
+{
+  "logiciel": "Berge & Bois",
+  "bancs": [
+    "node tests/photos-chantier.js"
+  ]
+}
