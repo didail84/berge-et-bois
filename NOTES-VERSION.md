@@ -1,5 +1,8 @@
 ## Berge & Bois 1.4.1
 
+### Propriété
+- Mention en bas de la fenêtre et dans « À propos » : **© DIDIER BELTRAN — Toute reproduction et modification du logiciel est interdite.** Licence : tous droits réservés.
+
 ### Fiabilité — série de tests commune (09/12/2026)
 - Fiabilité : une dimension impossible (infinie ou démesurée) arrête le calcul avec un message clair au lieu de figer la fenêtre.
 - Catalogue et options du devis : recalcul regroupé après une série de saisies (plus de saccades), quantités et prix négatifs ou illisibles ignorés (bibliothèque de prix comprise).

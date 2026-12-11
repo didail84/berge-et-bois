@@ -1,4 +1,4 @@
-/* Socle 3.0.0 — didail84/socle — fichier assemblé, ne pas modifier : changer app/socle/*.js puis « node construire.js » */
+/* Socle 3.2.0 — didail84/socle — fichier assemblé, ne pas modifier : changer app/socle/*.js puis « node construire.js » */
 /* ===== noyau.js ===== */
 /*
  * Socle 3.0 — noyau commun (didail84/socle)
@@ -22,7 +22,7 @@
   };
 
   var S = racine.Socle || {};
-  S.version = '3.0.0';
+  S.version = '3.2.0';
   S.SUITES = SUITES;
   S.conf = S.conf || {logiciel: 'Logiciel', version: '0.0.0', suite: 'chantier', cles: [], prefixe: '', depot: '', pont: null};
   S.aDom = typeof document !== 'undefined' && typeof window !== 'undefined';
@@ -142,7 +142,7 @@
     }
     S._debut = S._debut || Date.now();
     var modules = ['plantages', 'traduction', 'accessibilite', 'profils', 'securite', 'historique', 'corbeille',
-      'sauvegarde', 'horsligne', 'notifications', 'recherche', 'favoris', 'usage', 'badges', 'aide', 'ia', 'base', 'demo', 'perf', 'voix', 'carrefour'];
+      'sauvegarde', 'horsligne', 'notifications', 'recherche', 'favoris', 'usage', 'badges', 'aide', 'ia', 'base', 'demo', 'perf', 'voix', 'carrefour', 'mention'];
     modules.forEach(function (m) {
       if (S[m] && typeof S[m]._init === 'function') {
         try { S[m]._init(); } catch (e) { if (S.plantages) S.plantages.noter(e, 'démarrage ' + m); }
@@ -2532,13 +2532,108 @@
       c.innerHTML = '<h3>Mode démo</h3><p>' + (S.demo.actif() ? 'Le mode démo est <b>actif</b> : les données affichées sont fictives, vos vraies données sont mises de côté. <button class="sc-btn sc-prim sc-dm">Revenir à mes données</button>' : 'Pour montrer le logiciel (au groupe, à des collègues) sans dévoiler noms, téléphones, adresses et prix. <button class="sc-btn sc-dm">Activer le mode démo</button>') + '</p>' +
         '<h3>Actions en attente de réseau (' + fa.length + ')</h3>' + (fa.length ? '<p><button class="sc-btn sc-rj">Réessayer maintenant</button></p>' : '<p class="sc-vide">Rien en attente.</p>') +
         '<h3>Plantages notés (' + pl.length + ')</h3>' + (pl.length ? '<table class="sc-table">' + pl.map(function (x, i) { return '<tr><td>' + e(S.u.dateFr(x.quand)) + '</td><td>' + e(x.message) + (x.fois > 1 ? ' (×' + x.fois + ')' : '') + '</td><td>' + (S.conf.depot ? '<a href="' + e(S.plantages.lienGitHub(x)) + '" target="_blank" rel="noopener">Signaler</a>' : '') + '</td></tr>'; }).join('') + '</table>' : '<p class="sc-vide">Aucun plantage. 👍</p>') +
-        '<h3>À propos</h3><p>' + e(S.conf.logiciel) + ' ' + e(S.conf.version) + ' · socle ' + S.version + ' · suite ' + e((S.SUITES[S.conf.suite] || {}).nom || S.conf.suite) + '</p>';
+        '<h3>À propos</h3><p>' + e(S.conf.logiciel) + ' ' + e(S.conf.version) + ' · socle ' + S.version + ' · suite ' + e((S.SUITES[S.conf.suite] || {}).nom || S.conf.suite) + '</p><p class="sc-mention-apropos">' + e(S.mention.TEXTE) + '</p>';
       q(c, '.sc-dm').onclick = function () {
         S.ui.fermerPanneau();
         if (S.demo.actif()) { S.demo.desactiver(); S.notifications.toast('Vos vraies données sont revenues', 'ok'); } else { S.demo.activer(null, S.conf.demo); S.notifications.toast('Mode démo : données fictives', 'warn'); }
         if (S.conf.recharger) S.conf.recharger(); else racine.location.reload();
       };
       var rj = q(c, '.sc-rj'); if (rj) rj.onclick = function () { S.horsligne.rejouer().then(function () { S.ui.reglages('avance'); }); };
+    }
+  };
+
+  /* ---------- Mention de propriété (3.2.0) ----------
+   * « © DIDIER BELTRAN — Toute reproduction et modification du logiciel est interdite. »
+   * Placée dans la barre du bas de la fenêtre (visible sur l'accueil et partout) :
+   *   1. S.conf.mentionDans (sélecteur choisi par le logiciel), sinon
+   *   2. la barre d'état du socle (.sc-barre), sinon
+   *   3. la barre d'état propre au logiciel (footer collé en bas), sinon
+   *   4. une ligne fine en bas de la fenêtre.
+   * Elle se remet toute seule si l'affichage est redessiné. Aussi dans « À propos ». */
+  S.mention = {
+    TEXTE: '© DIDIER BELTRAN — Toute reproduction et modification du logiciel est interdite.',
+    COURT: '© DIDIER BELTRAN — reproduction et modification interdites',
+    _el: function () {
+      var x = document.createElement('span');
+      x.className = 'sc-mention'; x.setAttribute('data-aide', S.mention.TEXTE); x.title = S.mention.TEXTE;
+      x.textContent = S.mention.TEXTE;
+      return x;
+    },
+    _cible: function () {
+      var c = S.conf.mentionDans && document.querySelector(S.conf.mentionDans);
+      if (c) return c;
+      c = document.querySelector('.sc-barre'); if (c) return c;
+      var h = window.innerHeight || 0;
+      var f = Array.prototype.slice.call(document.querySelectorAll('footer')).filter(function (e) {
+        if (e.closest('.sc-panneau, .modal, [role=dialog]')) return false;
+        var r = e.getBoundingClientRect();
+        return r.width > 300 && r.height > 0 && r.height < 60 && Math.abs(r.bottom - h) < 3;
+      });
+      return f[0] || null;
+    },
+    /* Texte complet si la place suffit, sinon version courte qui ne se coupe pas. */
+    _ajuster: function (m) {
+      if (!m.isConnected) return;
+      m.classList.remove('sc-mention-court'); m.textContent = S.mention.TEXTE;
+      if (m.scrollWidth > m.clientWidth + 1 || m.clientWidth === 0) {
+        m.classList.add('sc-mention-court'); m.textContent = S.mention.COURT;
+      }
+    },
+    _tient: function (m, cible) {
+      var r = m.getBoundingClientRect(), c = cible.getBoundingClientRect();
+      return r.width > 20 && r.right <= Math.min(c.right, window.innerWidth || c.right) + 1 && m.scrollWidth <= m.clientWidth + 1;
+    },
+    placer: function (force) {
+      if (!S.aDom || !document.body) return;
+      /* chemin rapide (sans mesure de la page) : la mention est toujours à sa place */
+      var c0 = S.mention._cibleEl, m0 = S.mention._m;
+      if (!force && c0 && m0 && c0.isConnected && m0.isConnected &&
+          (c0.contains(m0) || (m0.classList.contains('sc-mention-seule') && S.mention._plein === c0)) &&
+          !(S.conf.mentionDans && document.querySelector(S.conf.mentionDans) !== c0)) return;
+      var deja = document.querySelectorAll('.sc-mention'), cible = S.mention._cible();
+      S.mention._cibleEl = cible;
+      if (cible) {
+        if (deja.length === 1 && deja[0].classList.contains('sc-mention-seule') && S.mention._plein === cible) {
+          S.mention._m = deja[0];
+          deja[0].style.bottom = Math.max(0, Math.round((window.innerHeight || 0) - cible.getBoundingClientRect().top)) + 'px';
+          return;
+        }
+        if (deja.length === 1 && cible.contains(deja[0])) { S.mention._m = deja[0]; S.mention._ajuster(deja[0]); if (S.mention._tient(deja[0], cible)) return; }
+        else {
+          Array.prototype.forEach.call(deja, function (x) { x.remove(); });
+          var m = S.mention._el(), v = cible.querySelector('.sc-version'); S.mention._m = m;
+          if (v) cible.insertBefore(m, v); else cible.appendChild(m);
+          document.documentElement.classList.remove('sc-avec-mention');
+          S.mention._ajuster(m);
+          if (S.mention._tient(m, cible)) return;
+        }
+        /* barre trop pleine : ligne fine juste au-dessus de la barre */
+        Array.prototype.forEach.call(document.querySelectorAll('.sc-mention'), function (x) { x.remove(); });
+        S.mention._plein = cible;
+        var au = S.mention._el(); au.classList.add('sc-mention-seule'); S.mention._m = au;
+        au.style.bottom = Math.max(0, Math.round((window.innerHeight || 0) - cible.getBoundingClientRect().top)) + 'px';
+        document.body.appendChild(au);
+      } else {
+        if (deja.length === 1 && deja[0].classList.contains('sc-mention-seule')) { S.mention._m = deja[0]; return; }
+        Array.prototype.forEach.call(deja, function (x) { x.remove(); });
+        var l = S.mention._el(); l.classList.add('sc-mention-seule'); S.mention._m = l;
+        document.body.appendChild(l);
+        document.documentElement.classList.add('sc-avec-mention');
+      }
+    },
+    _init: function () {
+      if (!S.aDom) return;
+      var attente = null;
+      function plus_tard() { if (attente) return; attente = setTimeout(function () { attente = null; S.mention.placer(); }, 150); }
+      function go() {
+        S.mention.placer();
+        try { new MutationObserver(function (l) {
+          for (var i = 0; i < l.length; i++) { var t = l[i].target; if (!(t.classList && (t.classList.contains('sc-mention')))) { plus_tard(); return; } }
+        }).observe(document.body, {childList: true, subtree: true}); } catch (e) { /* vieux moteur : placement unique */ }
+        setTimeout(function () { S.mention.placer(true); }, 1500);
+        window.addEventListener('resize', function () { S.mention._plein = null; clearTimeout(S.mention._rz); S.mention._rz = setTimeout(function () { S.mention.placer(true); }, 200); });
+      }
+      if (document.body) setTimeout(go, 0); else document.addEventListener('DOMContentLoaded', go);
     }
   };
   S.ui._vues = VUES;

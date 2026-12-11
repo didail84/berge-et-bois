@@ -249,6 +249,9 @@ async function rejette(nom, fn, motif) { try { await fn(); cas(nom, false, 'pas 
   egal('L14 en-tête société partagé dans les PDF', (S.stock.ecrire('entete', {societe: 'Compagnie des Forestiers', ville: 'Apt', cp: '84400', siret: '123'}), S.exports.entete()), 'Compagnie des Forestiers — 84400 Apt — SIRET 123');
   cas('L15 astuce du jour', typeof Cf.astuceDuJour() === 'string' && Cf.astuceDuJour().length > 20);
 
+  /* M — Mention de propriété (3.2.0) */
+  egal('M1 texte de la mention', S.mention && S.mention.TEXTE, '© DIDIER BELTRAN — Toute reproduction et modification du logiciel est interdite.');
+
   /* Cas volontairement faux (vérifie que le banc détecte une erreur) */
   if (FAUX) egal('Z1 cas faussé exprès', S.u.norm('Apt'), 'APT');
 

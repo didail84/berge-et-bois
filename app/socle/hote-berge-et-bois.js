@@ -112,6 +112,7 @@
   /* ---------- Socle 3.0 : Le Carrefour — nouveautés, prochainement, liens avec les autres logiciels ---------- */
   var SC = window.Socle;
   SC.conf.nouveautes = [{version: '1.4.1', date: '2026-12-09', lignes: [
+    'Mention de propriété en bas de la fenêtre : © DIDIER BELTRAN — Toute reproduction et modification du logiciel est interdite.',
     'Fiabilité : une dimension impossible (infinie ou démesurée) arrête le calcul avec un message clair au lieu de figer la fenêtre.',
     'Catalogue et options du devis : recalcul regroupé après une série de saisies (plus de saccades), quantités et prix négatifs ou illisibles ignorés (bibliothèque de prix comprise).'
   ]}, {version: '1.4.0', date: '2026-12-05', lignes: [

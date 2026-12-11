@@ -1,6 +1,6 @@
 # Berge & Bois
 
-Logiciel gratuit et open source pour **concevoir et chiffrer les ouvrages bois et de berge** : terrasse, ponton, passerelle, cheminement, pergola, escalier, tunage de berge, génie végétal, terrassement, arrosage, phyto-épuration…
+Logiciel gratuit pour **concevoir et chiffrer les ouvrages bois et de berge** : terrasse, ponton, passerelle, cheminement, pergola, escalier, tunage de berge, génie végétal, terrassement, arrosage, phyto-épuration…
 
 - **Calcul** des pièces (lames, lambourdes, poutres, poteaux), des fixations (vis, tire-fonds, goujons, tiges filetées) et des fondations, avec verdict clair.
 - **Plans** simplifiés (vue de dessus, coupes, 3D), export PDF à l'échelle et DXF (AutoCAD).
@@ -57,7 +57,7 @@ Electron est figé en version 43 : la dernière qui fonctionne encore sur macOS 
 
 ## Licence
 
-Code sous licence MIT — voir [LICENSE](LICENSE). Bibliothèques et services tiers : voir [NOTICE.md](NOTICE.md).
+© DIDIER BELTRAN — Toute reproduction et modification du logiciel est interdite. Tous droits réservés — voir [LICENSE](LICENSE). Bibliothèques et services tiers : voir [NOTICE.md](NOTICE.md).
 
 ## Contrôle qualité
 

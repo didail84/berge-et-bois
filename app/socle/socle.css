@@ -138,3 +138,11 @@ html.sc-mode-chantier input[type=checkbox],html.sc-mode-chantier input[type=radi
 .sc-pourquoi:hover{opacity:1}
 .sc-alertes{padding-left:18px}.sc-alertes li{margin:3px 0}
 .sc-nouv li{margin:4px 0}
+
+/* Mention de propriété (3.2.0) */
+.sc-mention{font-size:11px;font-weight:600;letter-spacing:.02em;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto;max-width:48vw}
+.sc-mention.sc-mention-court{flex-shrink:0;max-width:none}
+.sc-mention-seule{position:fixed;left:0;right:0;bottom:0;max-width:none;text-align:center;padding:2px 8px;font-size:10.5px;background:var(--sc-fond2,#f3f4f2);color:var(--sc-encre2,#555);border-top:1px solid var(--sc-trait,#ddd);z-index:7999;pointer-events:none}
+html.sc-avec-mention body{padding-bottom:18px}
+.sc-mention-apropos{font-weight:600}
+@media print{.sc-mention-seule{position:static;border:0}}
