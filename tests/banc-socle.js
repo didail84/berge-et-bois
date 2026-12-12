@@ -252,6 +252,45 @@ async function rejette(nom, fn, motif) { try { await fn(); cas(nom, false, 'pas 
   /* M — Mention de propriété (3.2.0) */
   egal('M1 texte de la mention', S.mention && S.mention.TEXTE, '© DIDIER BELTRAN — Toute reproduction et modification du logiciel est interdite.');
 
+  /* N — Partager (3.3) */
+  const Pa = S.partage;
+  egal('N1 numéro WhatsApp français', S.contacts.telInternational('06 12 34 56 78'), '33612345678');
+  egal('N2 numéro WhatsApp déjà international', [S.contacts.telInternational('+33 6 12 34 56 78'), S.contacts.telInternational('0032 470 12 34 56')], ['33612345678', '32470123456']);
+  {
+    // JPEG minimal (1×1 px) : en-tête SOI … EOI — le PDF doit le contenir tel quel et être bien formé
+    const jpeg = Uint8Array.from([0xFF, 0xD8, 0xFF, 0xD9]);
+    const pdf = Pa.pdfImages([{jpeg, l: 800, h: 1100}, {jpeg, l: 1400, h: 900}]);
+    const t = Buffer.from(pdf).toString('latin1');
+    cas('N3 PDF : en-tête et fin', t.startsWith('%PDF-1.4') && t.trimEnd().endsWith('%%EOF'));
+    cas('N4 PDF : 2 pages (portrait puis paysage)', /\/Count 2/.test(t) && /MediaBox \[0 0 595\.28 841\.89\]/.test(t) && /MediaBox \[0 0 841\.89 595\.28\]/.test(t));
+    const xref = +/startxref\n(\d+)/.exec(t)[1];
+    cas('N5 PDF : table xref à la bonne place', t.slice(xref, xref + 4) === 'xref');
+    const o3 = +/xref\n0 \d+\n0000000000 65535 f \n(?:\d{10} 00000 n \n){2}(\d{10})/.exec(t)[1];
+    cas('N6 PDF : décalages des objets exacts', t.slice(o3, o3 + 7) === '3 0 obj');
+  }
+  await S.contacts.noter({nom: 'Paul', tel: '06 11 22 33 44'});
+  await S.contacts.noter({nom: 'Jeanne', mail: 'jeanne@exemple.fr'});
+  await S.contacts.noter({nom: 'Paul Martin', tel: '0611223344', mail: 'paul@exemple.fr'});
+  const lc = await S.contacts.liste();
+  egal('N7 contacts : sans doublon, le dernier en tête, fiche complétée', lc.map((x) => x.nom + '|' + (x.mail || '') + '|' + x.n), ['Paul Martin|paul@exemple.fr|2', 'Jeanne|jeanne@exemple.fr|1']);
+  {
+    let memoire = {plans: [1, 2, 3]};
+    S.conf.extras = {idb: {lire: async () => memoire, ecrire: async (v) => { memoire = v; }}};
+    const mx = await S.sauvegarde.sauvegarder('manuelle');
+    egal('N8 sauvegarde : données hors stockage (IndexedDB) incluses', mx.extras, ['idb']);
+    memoire = {plans: []};
+    await S.sauvegarde.restaurer(mx.id);
+    egal('N9 restauration : données hors stockage remises', memoire, {plans: [1, 2, 3]});
+    const txt = await S.sauvegarde.exporterTexte();
+    memoire = null;
+    await S.sauvegarde.importerTexte(txt);
+    egal('N10 export / import de fichier : données hors stockage comprises', memoire, {plans: [1, 2, 3]});
+    delete S.conf.extras;
+  }
+  const c0 = (S.conf.partage = () => ({titre: 'Devis 12', texte: 'Voici le devis', pdf: null}), Pa.contenu());
+  cas('N11 contenu fourni par le logiciel (sans PDF imposé)', c0.titre === 'Devis 12' && c0.texte === 'Voici le devis' && c0.pdf === null);
+  delete S.conf.partage;
+
   /* Cas volontairement faux (vérifie que le banc détecte une erreur) */
   if (FAUX) egal('Z1 cas faussé exprès', S.u.norm('Apt'), 'APT');
 

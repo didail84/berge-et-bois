@@ -1,5 +1,8 @@
 /* Berge & Bois — historique des versions (affiché dans 🛡 › Versions). Le plus récent en premier. */
 window.QUALITE_JOURNAL = [
+  {version: '1.5.0', date: '2026-12-12', lignes: [
+    "Socle 3.3 « Partager » : Envoyer (📤 en bas de la fenêtre, Ctrl+Maj+E) : par WhatsApp ou par mail, avec le PDF de l’écran affiché ; carnet de contacts commun à tous les logiciels. Imprimer (🖨, Ctrl+P) : avec l’en-tête de la société, la date, les numéros de page et la mention © DIDIER BELTRAN en pied de page. Documents et photos (📎, Ctrl+Maj+J) : pièces jointes rangées par dossier ; Numériser avec le scanner de l’ordinateur, la caméra ou une photo — recadrée, contrastée, plusieurs pages réunies en un seul PDF."
+  ]},
   {version: '1.4.1', date: '2026-12-09', lignes: [
     "Fiabilité : une dimension impossible (infinie ou démesurée) arrête le calcul avec un message clair au lieu de figer la fenêtre.",
     "Catalogue et options du devis : recalcul regroupé après une série de saisies (plus de saccades), quantités et prix négatifs ou illisibles ignorés (bibliothèque de prix comprise)."

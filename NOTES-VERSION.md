@@ -1,7 +1,17 @@
-## Berge & Bois 1.4.1
+## Berge & Bois 1.5.0
+
+### Partager (socle 3.3)
+- Envoyer (📤 en bas de la fenêtre, Ctrl+Maj+E) : par WhatsApp ou par mail, avec le PDF de l’écran affiché ; carnet de contacts commun à tous les logiciels.
+- Imprimer (🖨, Ctrl+P) : avec l’en-tête de la société, la date, les numéros de page et la mention © DIDIER BELTRAN en pied de page.
+- Documents et photos (📎, Ctrl+Maj+J) : pièces jointes rangées par dossier ; Numériser avec le scanner de l’ordinateur, la caméra ou une photo — recadrée, contrastée, plusieurs pages réunies en un seul PDF.
 
 ### Propriété
-- Mention en bas de la fenêtre et dans « À propos » : **© DIDIER BELTRAN — Toute reproduction et modification du logiciel est interdite.** Licence : tous droits réservés.
+- © DIDIER BELTRAN — Toute reproduction et modification du logiciel est interdite (en bas de la fenêtre, dans « À propos » et en pied de chaque impression).
+
+---
+
+## Berge & Bois 1.4.1
+
 
 ### Fiabilité — série de tests commune (09/12/2026)
 - Fiabilité : une dimension impossible (infinie ou démesurée) arrête le calcul avec un message clair au lieu de figer la fenêtre.

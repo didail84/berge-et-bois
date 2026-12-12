@@ -60,5 +60,19 @@ contextBridge.exposeInMainWorld('socleDisque', {
   placer: (b) => ipcRenderer.invoke('socle:placer', b),
   derniereVersion: (d) => ipcRenderer.invoke('socle:derniereVersion', d),
   espaceDisque: () => ipcRenderer.invoke('socle:espaceDisque'),
-  toutCopier: () => ipcRenderer.invoke('socle:toutCopier')
+  toutCopier: () => ipcRenderer.invoke('socle:toutCopier'),
+  plateforme: process.platform,
+  pagePDF: (o) => ipcRenderer.invoke('socle:pagePDF', o),
+  imprimer: (o) => ipcRenderer.invoke('socle:imprimer', o),
+  enregistrerEnvoi: (l, n, c) => ipcRenderer.invoke('socle:enregistrerEnvoi', l, n, c),
+  montrerFichier: (p) => ipcRenderer.invoke('socle:montrerFichier', p),
+  ouvrirFichier: (p) => ipcRenderer.invoke('socle:ouvrirFichier', p),
+  mailAvecPJ: (l, m) => ipcRenderer.invoke('socle:mailAvecPJ', l, m),
+  lancerScanner: () => ipcRenderer.invoke('socle:lancerScanner'),
+  nouveauxFichiers: (t) => ipcRenderer.invoke('socle:nouveauxFichiers', t),
+  lireFichier: (p) => ipcRenderer.invoke('socle:lireFichier', p),
+  piecesDossiers: (l) => ipcRenderer.invoke('socle:piecesDossiers', l),
+  piecesLister: (l, d) => ipcRenderer.invoke('socle:piecesLister', l, d),
+  pieceAjouter: (l, d, n, c) => ipcRenderer.invoke('socle:pieceAjouter', l, d, n, c),
+  pieceSupprimer: (l, d, n) => ipcRenderer.invoke('socle:pieceSupprimer', l, d, n)
 });

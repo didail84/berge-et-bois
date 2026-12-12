@@ -142,7 +142,38 @@ html.sc-mode-chantier input[type=checkbox],html.sc-mode-chantier input[type=radi
 /* Mention de propriété (3.2.0) */
 .sc-mention{font-size:11px;font-weight:600;letter-spacing:.02em;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto;max-width:48vw}
 .sc-mention.sc-mention-court{flex-shrink:0;max-width:none}
-.sc-mention-seule{position:fixed;left:0;right:0;bottom:0;max-width:none;text-align:center;padding:2px 8px;font-size:10.5px;background:var(--sc-fond2,#f3f4f2);color:var(--sc-encre2,#555);border-top:1px solid var(--sc-trait,#ddd);z-index:7999;pointer-events:none}
+.sc-pied-groupe{display:inline-flex;align-items:center;gap:6px;min-width:0;flex:0 1 auto;max-width:60vw}
+.sc-pied-groupe .sc-mention{max-width:none}
+.sc-mention-seule{position:fixed;left:0;right:0;bottom:0;max-width:none;justify-content:center;padding:2px 8px;font-size:10.5px;background:var(--sc-fond2,#f3f4f2);color:var(--sc-encre2,#555);border-top:1px solid var(--sc-trait,#ddd);z-index:7999;pointer-events:none}
+.sc-mention-seule .sc-outils-bas{pointer-events:auto}
 html.sc-avec-mention body{padding-bottom:18px}
 .sc-mention-apropos{font-weight:600}
 @media print{.sc-mention-seule{position:static;border:0}}
+
+/* Partager (3.3) */
+.sc-outils-bas{display:inline-flex;gap:2px;flex:0 0 auto}
+.sc-outils-bas button{font:inherit;font-size:13px;line-height:1;border:1px solid transparent;background:none;border-radius:6px;padding:2px 4px;cursor:pointer;color:inherit}
+.sc-outils-bas button:hover{border-color:var(--sc-trait);background:var(--sc-fond)}
+.sc-panneau label{display:block;margin:.45em 0;font-size:.9em}
+.sc-panneau label>input:not([type=checkbox]),.sc-panneau label>select,.sc-panneau label>textarea{display:block;width:100%;box-sizing:border-box;margin-top:.2em;font:inherit;padding:.35em .5em;border:1px solid var(--sc-trait);border-radius:var(--sc-r);background:var(--sc-fond);color:var(--sc-encre)}
+.sc-panneau label.sc-btn{display:inline-block!important;margin:0;width:auto}
+.sc-panneau input[hidden],.sc-panneau [hidden]{display:none!important}
+.sc-grille2{display:grid;grid-template-columns:1fr 1fr;gap:0 .6em}
+.sc-ligne{display:flex;align-items:center;gap:.4em;margin:.3em 0}
+.sc-aide{color:var(--sc-encre2);font-size:.84em;line-height:1.45}
+.sc-actions{display:flex;flex-wrap:wrap;gap:.4em;margin:.6em 0}
+.sc-x2{font:inherit;border:0;background:none;cursor:pointer;padding:0 .2em}
+.sc-occupe{opacity:.6;cursor:progress}
+.sc-pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:.5em;margin:.5em 0}
+.sc-page{margin:0;border:1px solid var(--sc-trait);border-radius:6px;padding:4px;background:var(--sc-fond2);text-align:center;font-size:.8em}
+.sc-page img{max-width:100%;max-height:150px;display:block;margin:0 auto 4px}
+.sc-video video{width:100%;border-radius:6px;background:#000}
+.sc-impr-tete,.sc-impr-pied{display:none}
+@media print{
+  .sc-barre,.sc-panneau,.sc-voile,.sc-toasts,.sc-toast,.sc-pied-groupe,.sc-mention-seule,.sc-outils-bas,.sc-carrefour{display:none!important}
+  html.sc-avec-mention body{padding-bottom:0}
+  html.sc-impr-nav .sc-impr-tete,html.sc-impr-nav .sc-impr-pied{display:flex!important;justify-content:space-between;gap:1em;position:fixed;left:0;right:0;font:8.5pt Helvetica,Arial,sans-serif;color:#444;background:#fff}
+  html.sc-impr-nav .sc-impr-tete{top:0;border-bottom:1px solid #999;padding-bottom:2px}
+  html.sc-impr-nav .sc-impr-pied{bottom:0;justify-content:center;font-weight:bold;border-top:1px solid #999;padding-top:2px}
+  html.sc-impr-nav body{padding-top:16px;padding-bottom:16px}
+}
